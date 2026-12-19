@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% load job_extras %}
+
+{% block title %}{{ heading }} — {{ data.total|intcomma }} Open Roles ({% now "F Y" %}) | TechJobsData{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block meta_description %}{{ data.total|intcomma }} open {{ heading|lower }}{% if data.salary %}, median salary ${{ data.salary.median|intcomma }}{% endif %}. {{ data.remote_pct }}% remote. Top employers: {% for c in data.top_companies|slice:":3" %}{{ c.company }}{% if not forloop.last %}, {% endif %}{% endfor %}. Updated daily.{% endblock %}
+{% block og_tags %}
+<meta property="og:title" content="{{ heading }} — {{ data.total|intcomma }} open roles | TechJobsData">
+<meta property="og:description" content="Live {{ heading|lower }} with salary ranges, remote share and the companies hiring most.">
+<meta property="og:image" content="https://www.techjobsdata.com/static/img/logo.png">
+{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{% for name, url in breadcrumbs %}
+    {"@type": "ListItem", "position": {{ forloop.counter }}, "name": "{{ name|escapejs }}", "item": "https://www.techjobsdata.com{{ url }}"}{% if not forloop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "{{ heading|escapejs }}",
+  "numberOfItems": {{ data.jobs|length }},
+  "itemListElement": [{% for job in data.jobs %}
+    {"@type": "ListItem", "position": {{ forloop.counter }}, "url": "https://www.techjobsdata.com{% url 'job_detail' job.id %}", "name": "{{ job.title|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 lg:py-12">
+
+    <nav class="text-xs text-slate-500 mb-4" aria-label="Breadcrumb">
+        {% for name, url in breadcrumbs %}{% if not forloop.last %}<a href="{{ url }}" class="hover:text-indigo-400">{{ name }}</a> <span class="mx-1">/</span> {% else %}<span class="text-slate-400">{{ name }}</span>{% endif %}{% endfor %}
+    </nav>
+
+    <header class="mb-8">
+        <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">{{ heading }}</h1>
+        <p class="text-slate-400 leading-relaxed max-w-3xl">
+            There are <strong class="text-white">{{ data.total|intcomma }}</strong> {{ heading|lower }} in the TechJobsData index right now,
+            collected from LinkedIn, RemoteOK, Remotive, We Work Remotely and other boards, then deduplicated and tagged.
+            {% if data.salary %}Where a salary is published, the middle half of offers sits between
+            <strong class="text-emerald-400">${{ data.salary.p25|intcomma }}</strong> and <strong class="text-emerald-400">${{ data.salary.p75|intcomma }}</strong> a year (USD-normalised).{% endif %}
+            {% if remote %}Every role below is listed as remote or work-from-anywhere.{% else %}{{ data.remote_pct }}% of these roles are fully remote and {{ data.hybrid_pct }}% hybrid.{% endif %}
+        </p>
+        <div class="mt-5 flex flex-wrap gap-3">
+            <a href="{{ search_url }}" class="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20">Search & filter all {{ data.total|intcomma }} →</a>
+            <a href="{% url 'insights' %}" class="px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-sm text-slate-300">Market insights</a>
+        </div>
+    </header>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-500">Open roles</p>
+            <p class="text-2xl font-bold text-white mt-1">{{ data.total|intcomma }}</p>
+        </div>
+        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-500">Median salary</p>
+            <p class="text-2xl font-bold text-emerald-400 mt-1">{% if data.salary %}${{ data.salary.median|intcomma }}{% else %}—{% endif %}</p>
+            {% if data.salary %}<p class="text-[11px] text-slate-500 mt-1">from {{ data.salary.n|intcomma }} listings with pay</p>{% endif %}
+        </div>
+        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-500">Remote</p>
+            <p class="text-2xl font-bold text-white mt-1">{{ data.remote_pct }}%</p>
+        </div>
+        <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-500">Newest listing</p>
+            <p class="text-2xl font-bold text-white mt-1">{% if data.newest %}{{ data.newest|naturalday:"M j" }}{% else %}—{% endif %}</p>
+        </div>
+    </section>
+
+    {% include 'core/partials/ad_unit.html' with slot=adsense_slots.banner min_height='90' %}
+
+    <div class="grid lg:grid-cols-3 gap-8 mt-8">
+        <section class="lg:col-span-2">
+            <h2 class="text-xl font-bold text-white mb-4">Latest {{ heading|lower }}</h2>
+            <ul class="space-y-3">
+                {% for job in data.jobs %}
+                <li class="relative rounded-2xl border border-white/5 bg-white/[0.03] hover:bg-white/[0.07] hover:border-indigo-500/30 transition-all p-5">
+                    <h3 class="text-base sm:text-lg font-semibold text-white leading-snug">
+                        <a href="{% url 'job_detail' job.id %}"><span class="absolute inset-0" aria-hidden="true"></span>{{ job.title }}</a>
+                    </h3>
+                    <p class="text-sm text-slate-400 mt-1.5">
+                        <span class="text-slate-300 font-medium">{{ job.company }}</span>
+                        &middot; {{ job.location|truncatechars:50 }}
+                        {% with salary_text=job|salary_compact %}{% if salary_text %}&middot; <span class="text-emerald-400">{{ salary_text }}</span>{% endif %}{% endwith %}
+                        {% if job.posted_at %}&middot; {{ job.posted_at|naturalday:"M j" }}{% endif %}
+                    </p>
+                </li>
+                {% endfor %}
+            </ul>
+            <a href="{{ search_url }}" class="inline-block mt-5 text-sm font-semibold text-indigo-400 hover:text-indigo-300">See all {{ data.total|intcomma }} {{ heading|lower }} →</a>
+        </section>
+
+        <aside class="space-y-6">
+            {% if data.top_companies %}
+            <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                <h2 class="text-sm font-bold text-white mb-3">Companies hiring most</h2>
+                <ol class="space-y-1.5 text-sm">
+                    {% for c in data.top_companies %}
+                    <li class="flex justify-between gap-3"><span class="text-slate-300 truncate">{{ c.company }}</span><span class="text-slate-500">{{ c.n }}</span></li>
+                    {% endfor %}
+                </ol>
+            </div>
+            {% endif %}
+
+            {% if data.co_skills %}
+            <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                <h2 class="text-sm font-bold text-white mb-3">{% if skill_label %}Skills asked alongside {{ skill_label }}{% else %}Most requested skills{% endif %}</h2>
+                <div class="flex flex-wrap gap-2">
+                    {% for s in data.co_skills %}<span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-slate-300">{{ s }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if data.seniority %}
+            <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                <h2 class="text-sm font-bold text-white mb-3">Seniority mix</h2>
+                <ul class="space-y-1.5 text-sm">
+                    {% for s in data.seniority %}<li class="flex justify-between"><span class="text-slate-300">{{ s.seniority }}</span><span class="text-slate-500">{{ s.n|intcomma }}</span></li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if data.top_locations %}
+            <div class="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+                <h2 class="text-sm font-bold text-white mb-3">Where these jobs are</h2>
+                <p class="text-sm text-slate-400">{{ data.top_locations|join:", " }}</p>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+
+    {% if related %}
+    <section class="mt-12">
+        <h2 class="text-lg font-bold text-white mb-4">Related searches</h2>
+        <div class="flex flex-wrap gap-2">
+            {% for r in related %}
+            <a href="{{ r.url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ r.label }} <span class="text-slate-500">({{ r.count|intcomma }})</span></a>
+            {% endfor %}
+            <a href="{% url 'jobs_hub' %}" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/30 text-sm text-indigo-300 hover:bg-indigo-600/30">All skills & cities →</a>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="mt-12 max-w-3xl text-sm text-slate-400 leading-relaxed space-y-3">
+        <h2 class="text-lg font-bold text-white">About this data</h2>
+        <p>TechJobsData pulls listings from public job boards several times a day, removes duplicates, extracts skills, seniority and salary,
+            and converts pay to USD at fixed reference rates so ranges can be compared across currencies. Counts on this page refresh every few hours.
+            Developers can query the same dataset through the <a href="{% url 'developer_guide' %}" class="text-indigo-400 hover:text-indigo-300">TechJobsData API</a>.</p>
+    </section>
+</div>
+{% endblock %}

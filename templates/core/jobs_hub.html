@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Browse Tech Jobs by Skill, City & Remote | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{% url 'jobs_hub' %}{% endblock %}
+{% block meta_description %}Browse live tech jobs by skill (Python, React, AWS, Kubernetes…), by city (London, Berlin, Paris, Munich…) or remote-only — each page with salary ranges and top hiring companies.{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 lg:py-12">
+    <header class="mb-10 max-w-3xl">
+        <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Browse tech jobs by skill, city and remote</h1>
+        <p class="text-slate-400">Every page shows live openings plus the numbers behind them: salary ranges, remote share and the companies hiring most.</p>
+    </header>
+
+    <section class="mb-10">
+        <h2 class="text-xl font-bold text-white mb-4">Remote</h2>
+        <div class="flex flex-wrap gap-2">{% for r in remote %}<a href="{{ r.url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ r.label }} <span class="text-slate-500">({{ r.count|intcomma }})</span></a>{% endfor %}</div>
+    </section>
+    <section class="mb-10">
+        <h2 class="text-xl font-bold text-white mb-4">By skill</h2>
+        <div class="flex flex-wrap gap-2">{% for r in skills %}<a href="{{ r.url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ r.label }} <span class="text-slate-500">({{ r.count|intcomma }})</span></a>{% endfor %}</div>
+    </section>
+    <section class="mb-10">
+        <h2 class="text-xl font-bold text-white mb-4">By city</h2>
+        <div class="flex flex-wrap gap-2">{% for r in cities %}<a href="{{ r.url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ r.label }} <span class="text-slate-500">({{ r.count|intcomma }})</span></a>{% endfor %}</div>
+    </section>
+    <section class="mb-10">
+        <h2 class="text-xl font-bold text-white mb-4">Skill + city</h2>
+        <div class="flex flex-wrap gap-2">{% for r in combos %}<a href="{{ r.url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ r.label }} <span class="text-slate-500">({{ r.count|intcomma }})</span></a>{% endfor %}</div>
+    </section>
+</div>
+{% endblock %}

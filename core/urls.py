@@ -22,6 +22,14 @@ urlpatterns = [
     # --- Job Board Features ---
     path('jobs/', views.job_list, name='job_list'),
     path('jobs/suggest/', views.job_suggest, name='job_suggest'),
+
+    # --- Search landing pages ---
+    path('jobs/browse/', views.jobs_hub, name='jobs_hub'),
+    path('jobs/remote/', views.landing_page, {'remote': True}, name='jobs_remote'),
+    path('jobs/skill/<slug:skill>/', views.landing_page, name='jobs_skill'),
+    path('jobs/skill/<slug:skill>/remote/', views.landing_page, {'remote': True}, name='jobs_skill_remote'),
+    path('jobs/skill/<slug:skill>/in/<slug:city>/', views.landing_page, name='jobs_skill_city'),
+    path('jobs/in/<slug:city>/', views.landing_page, name='jobs_city'),
     path('job/<int:pk>/', views.job_detail, name='job_detail'),
     path('toggle-save/<int:job_id>/', views.toggle_save_job, name='toggle_save_job'),
     path('subscribe/', views.subscribe_alert, name='subscribe_alert'),

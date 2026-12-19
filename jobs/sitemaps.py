@@ -2,6 +2,7 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
 from core.guides import GUIDES
+from core import landing
 from .models import Job
 
 
@@ -58,3 +59,26 @@ class JobSitemap(Sitemap):
     def location(self, obj):
         # Returns the URL for each specific job
         return reverse('job_detail', args=[obj.pk])
+
+class LandingSitemap(Sitemap):
+    """Skill / city / remote landing pages that clear the thin-page threshold."""
+    changefreq = "daily"
+    priority = 0.85
+    protocol = 'https'
+
+    def items(self):
+        return ['hub'] + [(s, c, r) for s, c, r, _ in landing.live_pages()]
+
+    def location(self, item):
+        if item == 'hub':
+            return reverse('jobs_hub')
+        skill, city, remote = item
+        if skill and city:
+            return reverse('jobs_skill_city', args=[skill, city])
+        if skill and remote:
+            return reverse('jobs_skill_remote', args=[skill])
+        if skill:
+            return reverse('jobs_skill', args=[skill])
+        if city:
+            return reverse('jobs_city', args=[city])
+        return reverse('jobs_remote')

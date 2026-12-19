@@ -1,0 +1,230 @@
+"""
+Search landing pages: /jobs/skill/<skill>/, /jobs/in/<city>/,
+/jobs/skill/<skill>/in/<city>/, /jobs/remote/ and /jobs/skill/<skill>/remote/.
+
+Each page targets a real search ("python jobs london", "remote react jobs")
+and carries its own live statistics — job count, remote share, salary
+range, top hiring companies, skills that appear alongside — so it is not
+a thin copy of the search results. Pages with too few listings return 404
+and are left out of the sitemap.
+"""
+from collections import Counter
+from statistics import median
+
+from django.core.cache import cache
+from django.db.models import Count, Q
+
+from jobs.models import Job
+
+# slug -> (display label, JSON skill tags to match, case-insensitive)
+SKILLS = {
+    'python': ('Python', ['python']),
+    'javascript': ('JavaScript', ['javascript']),
+    'typescript': ('TypeScript', ['typescript']),
+    'react': ('React', ['react']),
+    'node-js': ('Node.js', ['node.js', 'nodejs']),
+    'java': ('Java', ['java']),
+    'go': ('Go', ['go', 'golang']),
+    'rust': ('Rust', ['rust']),
+    'c-plus-plus': ('C++', ['c++']),
+    'c-sharp': ('C#', ['c#', '.net']),
+    'kotlin': ('Kotlin', ['kotlin']),
+    'swift': ('Swift', ['swift']),
+    'php': ('PHP', ['php']),
+    'ruby': ('Ruby', ['ruby', 'ruby on rails']),
+    'sql': ('SQL', ['sql']),
+    'postgresql': ('PostgreSQL', ['postgresql', 'postgres']),
+    'aws': ('AWS', ['aws']),
+    'azure': ('Azure', ['azure']),
+    'gcp': ('Google Cloud', ['gcp', 'google cloud']),
+    'kubernetes': ('Kubernetes', ['kubernetes', 'k8s']),
+    'docker': ('Docker', ['docker']),
+    'terraform': ('Terraform', ['terraform']),
+    'kafka': ('Kafka', ['kafka']),
+    'spring-boot': ('Spring Boot', ['spring boot', 'spring']),
+    'machine-learning': ('Machine Learning', ['machine learning']),
+    'llm': ('LLM & Generative AI', ['llm', 'generative ai']),
+    'data-science': ('Data Science', ['data science']),
+    'cybersecurity': ('Cybersecurity', ['cybersecurity']),
+    'salesforce': ('Salesforce', ['salesforce']),
+    'devops': ('DevOps', ['devops', 'ci/cd']),
+}
+
+# slug -> (display label, location substrings to match, case-insensitive)
+CITIES = {
+    'london': ('London', ['london']),
+    'berlin': ('Berlin', ['berlin']),
+    'paris': ('Paris', ['paris']),
+    'munich': ('Munich', ['munich', 'münchen', 'muenchen']),
+    'amsterdam': ('Amsterdam', ['amsterdam']),
+    'hamburg': ('Hamburg', ['hamburg']),
+    'zurich': ('Zurich', ['zurich', 'zürich']),
+    'cologne': ('Cologne', ['cologne', 'köln']),
+    'dusseldorf': ('Düsseldorf', ['düsseldorf', 'dusseldorf']),
+    'frankfurt': ('Frankfurt', ['frankfurt']),
+    'stuttgart': ('Stuttgart', ['stuttgart']),
+    'utrecht': ('Utrecht', ['utrecht']),
+    'rotterdam': ('Rotterdam', ['rotterdam']),
+    'manchester': ('Manchester', ['manchester']),
+    'bristol': ('Bristol', ['bristol']),
+    'new-york': ('New York', ['new york']),
+}
+
+MIN_JOBS = 10          # below this a page is thin: 404 and no sitemap entry
+LIST_SIZE = 30         # listings shown on each page
+CACHE_TTL = 60 * 60 * 6
+
+
+def _any_icontains(field, terms):
+    q = Q()
+    for t in terms:
+        q |= Q(**{f'{field}__icontains': t})
+    return q
+
+
+def skill_q(slug):
+    _, tags = SKILLS[slug]
+    # skills is a JSON list; matching the quoted tag hits whole elements only
+    return _any_icontains('skills', [f'"{t}"' for t in tags])
+
+
+def city_q(slug):
+    return _any_icontains('location', CITIES[slug][1])
+
+
+REMOTE_Q = Q(remote_type='Remote') | Q(location__icontains='remote') | Q(location__icontains='anywhere')
+
+
+def page_key(skill=None, city=None, remote=False):
+    return f"landing:v1:{skill or '-'}:{city or '-'}:{int(remote)}"
+
+
+def describe(skill=None, city=None, remote=False):
+    """Human label pieces for a page."""
+    skill_label = SKILLS[skill][0] if skill else None
+    city_label = CITIES[city][0] if city else None
+    parts = []
+    if remote:
+        parts.append('Remote')
+    parts.append(f'{skill_label} Jobs' if skill_label else 'Tech Jobs')
+    heading = ' '.join(parts)
+    if city_label:
+        heading += f' in {city_label}'
+    return skill_label, city_label, heading
+
+
+def _queryset(skill=None, city=None, remote=False):
+    qs = Job.objects.all()
+    if skill:
+        qs = qs.filter(skill_q(skill))
+    if city:
+        qs = qs.filter(city_q(city))
+    if remote:
+        qs = qs.filter(REMOTE_Q)
+    return qs
+
+
+def build_page(skill=None, city=None, remote=False):
+    """Stats + listings for one landing page, or None if it would be thin."""
+    key = page_key(skill, city, remote)
+    data = cache.get(key)
+    if data is not None:
+        return data or None
+
+    qs = _queryset(skill, city, remote)
+    total = qs.count()
+    if total < MIN_JOBS:
+        cache.set(key, {}, CACHE_TTL)
+        return None
+
+    remote_count = qs.filter(REMOTE_Q).count()
+    hybrid_count = qs.filter(remote_type='Hybrid').count()
+
+    salaries = [
+        (lo + hi) / 2 if lo and hi else (lo or hi)
+        for lo, hi in qs.filter(Q(salary_min_usd__isnull=False) | Q(salary_max_usd__isnull=False))
+        .values_list('salary_min_usd', 'salary_max_usd')
+    ]
+    salaries = sorted(s for s in salaries if s and 10_000 <= s <= 600_000)
+    salary = None
+    if len(salaries) >= 5:
+        salary = {
+            'n': len(salaries),
+            'median': round(median(salaries), -3),
+            'p25': round(salaries[len(salaries) // 4], -3),
+            'p75': round(salaries[(len(salaries) * 3) // 4], -3),
+        }
+
+    top_companies = list(
+        qs.exclude(company='').values('company').annotate(n=Count('id')).order_by('-n')[:8]
+    )
+    seniority = list(
+        qs.exclude(seniority='Not Specified').values('seniority')
+        .annotate(n=Count('id')).order_by('-n')[:4]
+    )
+
+    own_tags = set(SKILLS[skill][1]) if skill else set()
+    co_skills = Counter()
+    for tags in qs.exclude(skills=[]).values_list('skills', flat=True)[:4000]:
+        for t in tags or []:
+            t = str(t).strip()
+            if t and t.lower() not in own_tags and t.lower() not in {'less', 'agile', 'git'}:
+                co_skills[t] += 1
+    top_co_skills = [s for s, _ in co_skills.most_common(10)]
+
+    loc_counter = Counter()
+    if not city:
+        for loc in qs.values_list('location', flat=True)[:6000]:
+            head = (loc or '').split(',')[0].replace('Remote —', '').strip()
+            if head and head.lower() not in {'remote', 'not specified', 'remote job', 'homeoffice'}:
+                loc_counter[head] += 1
+    top_locations = [l for l, _ in loc_counter.most_common(8)]
+
+    jobs = list(
+        qs.order_by('-posted_at', '-quality_score')
+        .only('id', 'title', 'company', 'location', 'posted_at', 'remote_type',
+              'salary_min', 'salary_max', 'currency', 'seniority', 'skills')[:LIST_SIZE]
+    )
+    newest = jobs[0].posted_at if jobs else None
+
+    data = {
+        'total': total,
+        'remote_pct': round(remote_count * 100 / total),
+        'hybrid_pct': round(hybrid_count * 100 / total),
+        'salary': salary,
+        'top_companies': top_companies,
+        'seniority': seniority,
+        'co_skills': top_co_skills,
+        'top_locations': top_locations,
+        'jobs': jobs,
+        'newest': newest,
+    }
+    cache.set(key, data, CACHE_TTL)
+    return data
+
+
+def page_counts():
+    """Job counts for every landing page combination, cached. Used for the
+    sitemap, the hub page and related-page links (only link pages that exist)."""
+    key = 'landing:v1:counts'
+    counts = cache.get(key)
+    if counts is not None:
+        return counts
+    counts = {}
+    base = Job.objects.all()
+    counts[(None, None, True)] = base.filter(REMOTE_Q).count()
+    for s in SKILLS:
+        sq = base.filter(skill_q(s))
+        counts[(s, None, False)] = sq.count()
+        counts[(s, None, True)] = sq.filter(REMOTE_Q).count()
+        for c in CITIES:
+            counts[(s, c, False)] = sq.filter(city_q(c)).count()
+    for c in CITIES:
+        counts[(None, c, False)] = base.filter(city_q(c)).count()
+    cache.set(key, counts, CACHE_TTL)
+    return counts
+
+
+def live_pages():
+    """(skill, city, remote, count) for every page that clears MIN_JOBS."""
+    return [(s, c, r, n) for (s, c, r), n in page_counts().items() if n >= MIN_JOBS]

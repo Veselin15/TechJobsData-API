@@ -2,12 +2,13 @@ from django.contrib import admin
 from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.contrib.sitemaps.views import sitemap
-from jobs.sitemaps import GuideSitemap, JobSitemap, StaticPagesSitemap
+from jobs.sitemaps import GuideSitemap, JobSitemap, LandingSitemap, StaticPagesSitemap
 from django.views.generic import TemplateView
 
 sitemaps = {
     'static': StaticPagesSitemap,
     'guides': GuideSitemap,
+    'landing': LandingSitemap,
     'jobs': JobSitemap,
 }
 

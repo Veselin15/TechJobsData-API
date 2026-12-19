@@ -617,3 +617,104 @@ def subscribe_alert(request):
             </div>
         </div>
     """)
+
+# --- Search landing pages (skill / city / remote) ---
+
+from . import landing as _landing  # noqa: E402
+
+
+def _landing_url(skill=None, city=None, remote=False):
+    if skill and city:
+        return reverse('jobs_skill_city', args=[skill, city])
+    if skill and remote:
+        return reverse('jobs_skill_remote', args=[skill])
+    if skill:
+        return reverse('jobs_skill', args=[skill])
+    if city:
+        return reverse('jobs_city', args=[city])
+    return reverse('jobs_remote')
+
+
+def _landing_link(skill=None, city=None, remote=False, counts=None):
+    _, _, heading = _landing.describe(skill, city, remote)
+    n = (counts or {}).get((skill, city, remote), 0)
+    return {'url': _landing_url(skill, city, remote), 'label': heading, 'count': n}
+
+
+def landing_page(request, skill=None, city=None, remote=False):
+    if (skill and skill not in _landing.SKILLS) or (city and city not in _landing.CITIES):
+        raise Http404
+    data = _landing.build_page(skill, city, remote)
+    if not data:
+        raise Http404
+    skill_label, city_label, heading = _landing.describe(skill, city, remote)
+    counts = _landing.page_counts()
+    ok = lambda k: counts.get(k, 0) >= _landing.MIN_JOBS  # noqa: E731
+
+    related = []
+    if skill:
+        if not remote and ok((skill, None, True)):
+            related.append(_landing_link(skill, None, True, counts))
+        if city or remote:
+            related.append(_landing_link(skill, None, False, counts))
+        for c in _landing.CITIES:
+            if c != city and ok((skill, c, False)):
+                related.append(_landing_link(skill, c, False, counts))
+    if city:
+        if skill:
+            related.append(_landing_link(None, city, False, counts))
+        for s in _landing.SKILLS:
+            if s != skill and ok((s, city, False)):
+                related.append(_landing_link(s, city, False, counts))
+    if not skill and not city:  # /jobs/remote/
+        for s in _landing.SKILLS:
+            if ok((s, None, True)):
+                related.append(_landing_link(s, None, True, counts))
+    related = [r for r in related if r['url'] != request.path][:24]
+
+    search_params = {}
+    if skill:
+        search_params['q'] = skill_label
+    if city:
+        search_params['loc'] = city_label
+    if remote:
+        search_params['remote'] = '1'
+
+    breadcrumbs = [('Jobs', reverse('job_list')), ('Browse by skill & city', reverse('jobs_hub'))]
+    if skill and (city or remote):
+        breadcrumbs.append((f'{skill_label} Jobs', reverse('jobs_skill', args=[skill])))
+    breadcrumbs.append((heading, request.path))
+
+    return render(request, 'core/landing.html', {
+        'heading': heading,
+        'skill_label': skill_label,
+        'city_label': city_label,
+        'remote': remote,
+        'data': data,
+        'related': related,
+        'search_url': reverse('job_list') + '?' + urlencode(search_params),
+        'breadcrumbs': breadcrumbs,
+        'canonical_url': 'https://www.techjobsdata.com' + request.path,
+    })
+
+
+def jobs_hub(request):
+    """Index of every live landing page — internal links for crawlers and people."""
+    counts = _landing.page_counts()
+    ok = lambda k: counts.get(k, 0) >= _landing.MIN_JOBS  # noqa: E731
+    skills = sorted(
+        (_landing_link(s, None, False, counts) for s in _landing.SKILLS if ok((s, None, False))),
+        key=lambda r: -r['count'])
+    cities = sorted(
+        (_landing_link(None, c, False, counts) for c in _landing.CITIES if ok((None, c, False))),
+        key=lambda r: -r['count'])
+    remote = [_landing_link(None, None, True, counts)] + sorted(
+        (_landing_link(s, None, True, counts) for s in _landing.SKILLS if ok((s, None, True))),
+        key=lambda r: -r['count'])
+    combos = sorted(
+        (_landing_link(s, c, False, counts) for s in _landing.SKILLS for c in _landing.CITIES
+         if ok((s, c, False))),
+        key=lambda r: -r['count'])
+    return render(request, 'core/jobs_hub.html', {
+        'skills': skills, 'cities': cities, 'remote': remote, 'combos': combos,
+    })
