@@ -210,17 +210,32 @@ def page_counts():
     counts = cache.get(key)
     if counts is not None:
         return counts
-    counts = {}
-    base = Job.objects.all()
-    counts[(None, None, True)] = base.filter(REMOTE_Q).count()
-    for s in SKILLS:
-        sq = base.filter(skill_q(s))
-        counts[(s, None, False)] = sq.count()
-        counts[(s, None, True)] = sq.filter(REMOTE_Q).count()
-        for c in CITIES:
-            counts[(s, c, False)] = sq.filter(city_q(c)).count()
-    for c in CITIES:
-        counts[(None, c, False)] = base.filter(city_q(c)).count()
+    # One pass over the table instead of hundreds of COUNT queries. Matching
+    # mirrors skill_q / city_q / REMOTE_Q (case-insensitive substring / tag).
+    tag_to_skills = {}
+    for s, (_, tags) in SKILLS.items():
+        for t in tags:
+            tag_to_skills.setdefault(t, set()).add(s)
+    counts = Counter()
+    rows = Job.objects.values_list('skills', 'location', 'remote_type').iterator(chunk_size=5000)
+    for skills, location, remote_type in rows:
+        loc = (location or '').lower()
+        is_remote = remote_type == 'Remote' or 'remote' in loc or 'anywhere' in loc
+        job_skills = set()
+        for t in skills or []:
+            job_skills |= tag_to_skills.get(str(t).strip().lower(), set())
+        job_cities = [c for c, (_, subs) in CITIES.items() if any(x in loc for x in subs)]
+        if is_remote:
+            counts[(None, None, True)] += 1
+        for c in job_cities:
+            counts[(None, c, False)] += 1
+        for s in job_skills:
+            counts[(s, None, False)] += 1
+            if is_remote:
+                counts[(s, None, True)] += 1
+            for c in job_cities:
+                counts[(s, c, False)] += 1
+    counts = dict(counts)
     cache.set(key, counts, CACHE_TTL)
     return counts
 
