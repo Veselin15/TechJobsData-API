@@ -353,3 +353,10 @@ ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
 # OPTIONAL: Ensure the session cookie works across redirects
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+
+# Ad networks (Adsterra, later Carbon) identify the site from the Referer
+# header. Django's default "same-origin" strips it from cross-site requests,
+# which leaves ad units unfilled; send just the origin instead. Popunder ads
+# also need their opened window to keep working with the page.
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
