@@ -77,8 +77,13 @@ class Command(BaseCommand):
                 'visa_sponsorship': detect_visa_sponsorship(desc),
             }
             if job.source not in STRUCTURED_EMPLOYMENT or not job.employment_type:
-                new['employment_type'] = detect_employment_type(title, desc) or (
-                    job.employment_type if job.source in STRUCTURED_EMPLOYMENT else '')
+                # Re-detect. Where the text says nothing, keep the stored
+                # value (often from the source's own data, e.g. Arbeitnow's
+                # job types) unless it is one the old rules got wrong a lot:
+                # "employment contract" -> Contract, "our interns" -> Internship.
+                detected = detect_employment_type(title, desc)
+                keep = job.employment_type if job.employment_type not in ('Contract', 'Internship') else ''
+                new['employment_type'] = detected or keep
             if job.remote_type in ('', 'Not Specified', 'Unknown', None):
                 new['remote_type'] = detect_remote_type(title, job.location or '', desc)
 
@@ -100,7 +105,7 @@ class Command(BaseCommand):
             if dirty:
                 to_update.append(job)
 
-            if job.source in GENERAL_BOARDS and not is_tech_job(merged['category'], job.skills or []):
+            if job.source in GENERAL_BOARDS and not is_tech_job(merged['category'], job.skills or [], title):
                 non_tech_ids.append(job.id)
 
             if apply and len(to_update) >= 1000:

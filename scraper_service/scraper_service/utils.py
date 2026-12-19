@@ -7,7 +7,7 @@ from .constants import (
     TECH_KEYWORDS, NEGATION_PATTERNS,
     SENIORITY_TITLE_RULES, SENIORITY_DESC_RULES, EXPERIENCE_YEARS_PATTERN,
     EMPLOYMENT_DESC_PATTERNS, VISA_POSITIVE_PATTERNS, VISA_NEGATION_PATTERN,
-    LANGUAGE_STOPWORDS, TECH_CATEGORIES,
+    LANGUAGE_STOPWORDS, TECH_CATEGORIES, TECH_TITLE_PATTERN,
     SALARY_IGNORE_TERMS, SALARY_HINTS, SALARY_MULTIPLIERS, SALARY_MONTHLY_BEFORE,
     SKILL_ALIASES, NOISE_TAGS, TITLE_NOISE_PATTERNS,
     HYBRID_PATTERNS, ONSITE_PATTERNS, REMOTE_PATTERNS,
@@ -52,6 +52,7 @@ EXPERIENCE_YEARS_RE = re.compile(EXPERIENCE_YEARS_PATTERN, re.IGNORECASE)
 EMPLOYMENT_DESC_REGEXES = [(lbl, [re.compile(p) for p in pats]) for lbl, pats in EMPLOYMENT_DESC_PATTERNS]
 VISA_POSITIVE_REGEXES = [re.compile(p) for p in VISA_POSITIVE_PATTERNS]
 VISA_NEGATION_RE = re.compile(VISA_NEGATION_PATTERN)
+TECH_TITLE_RE = re.compile(TECH_TITLE_PATTERN, re.IGNORECASE)
 _WORD_RE = re.compile(r"[a-zà-öø-ÿąćęłńśźżß']+")
 
 # Salary Ignore Terms
@@ -236,13 +237,15 @@ def detect_visa_sponsorship(description: str) -> bool:
     return False
 
 
-def is_tech_job(category: str, skills: Iterable[str]) -> bool:
+def is_tech_job(category: str, skills: Iterable[str], title: str = "") -> bool:
     """
     Whether a listing from a general-purpose board belongs on a tech job
-    site: a tech role category, or a business role that clearly needs
-    several tech skills (a data-heavy marketing analyst, say).
+    site: a tech role category, an engineering / developer / scientist
+    title, or a business role that clearly needs several tech skills.
     """
-    return category in TECH_CATEGORIES or len(list(skills or [])) >= 3
+    return (category in TECH_CATEGORIES
+            or bool(TECH_TITLE_RE.search(title or ""))
+            or len(list(skills or [])) >= 3)
 
 
 def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[str]]:

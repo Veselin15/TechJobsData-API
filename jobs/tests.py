@@ -238,6 +238,11 @@ class ExtractorTests(SimpleTestCase):
         self.assertEqual(c('Franchisepartner für ein Küchenstudio'), 'Other')
         self.assertFalse(self.u.is_tech_job('Sales & Marketing', ['Excel']))
         self.assertTrue(self.u.is_tech_job('Backend', []))
+        self.assertTrue(self.u.is_tech_job('Other', [], 'Staff Engineer - Telematics'))
+        self.assertTrue(self.u.is_tech_job('Other', [], 'Ingénieur·e Automation'))
+        self.assertFalse(self.u.is_tech_job('Other', [], 'Senior Transactional Lawyer'))
+        self.assertEqual(c('Director of Engineering, Agentic Engineering'), 'Product & Management')
+        self.assertEqual(c('Head of Architecture'), 'Product & Management')
 
     def test_language(self):
         self.assertEqual(self.u.detect_language(

@@ -90,7 +90,7 @@ class ScraperServicePipeline:
         remote_type = item.get('remote_type') or detect_remote_type(title, location, description)
         employment_type = item.get('employment_type') or detect_employment_type(title, description)
         category = classify_role(title, skills_found)
-        if source in GENERAL_BOARDS and not is_tech_job(category, skills_found):
+        if source in GENERAL_BOARDS and not is_tech_job(category, skills_found, title):
             raise DropItem(f"Not a tech role: {title}")
         language = detect_language(f"{title}. {description}")
         visa_sponsorship = detect_visa_sponsorship(description)

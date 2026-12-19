@@ -364,6 +364,8 @@ ROLE_CATEGORY_TITLE_RULES = [
     ("Design", [r'designer', r'\bux\b', r'\bui/ux\b', r'product design', r'art director', r'creative director',
                 r'illustrator', r'\bmotion\b', r'user research']),
     ("Product & Management", [r'product (?:manager|owner|lead|director|management|ops|operations)', r'\bpm\b',
+                              r'head of (?:product|engineering|technology|architecture|software|platform|it\b|development)',
+                              r'(?:director|vp|vice president)\b[^,|]*\b(?:engineering|technology|architecture|technical|software|platform|product|development)',
                               r'project manager', r'program(?:me)? manager', r'scrum master', r'agile coach',
                               r'engineering manager', r'delivery manager', r'\bcto\b', r'\bcio\b',
                               r'(?:it|technical|technology) (?:director|manager|lead)', r'projektleit\w*',
@@ -397,6 +399,14 @@ TECH_CATEGORIES = {
     "DevOps & SRE", "Data & ML", "Security", "QA & Testing", "Embedded & Hardware", "Blockchain",
     "Mobile", "Frontend", "Backend", "Full-Stack", "Design", "Product & Management", "IT & Support",
 }
+
+# Titles that are technical whatever their category: engineers, developers,
+# architects, scientists, technical writers (in a few languages)
+TECH_TITLE_PATTERN = (
+    r'\b(?:engineer\w*|ingenieur\w*|ing[ée]nieur\w*|ingeniero|developer|entwickler\w*|d[ée]veloppeur\w*|'
+    r'architect\w*|architekt\w*|scientist|programmer|technical writer|technische[rn]? redakteur\w*|'
+    r'informatik\w*|informaticien\w*)\b'
+)
 
 # Skills that strongly indicate a category — used when the title is generic.
 ROLE_CATEGORY_SKILL_HINTS = {
