@@ -176,7 +176,7 @@
 {% block alerts_band %}{% include 'core/partials/alert_band.html' %}{% endblock %}
 {% include 'core/partials/adsterra_scripts.html' %}
 {% include 'footer.html' %}
-{% include 'core/partials/modals.html' %}
+{% if request.resolver_match.url_name == 'dashboard' %}{% include 'core/partials/modals.html' %}{% endif %}
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.1/flowbite.min.js"></script>
 </body>
