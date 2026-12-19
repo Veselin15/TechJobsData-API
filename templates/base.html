@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% if show_ads %}
+    {% if show_ads and adsense_enabled and not carbon_serve %}
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense_client }}"
             crossorigin="anonymous"></script>
     {% endif %}

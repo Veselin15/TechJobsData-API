@@ -279,7 +279,17 @@ SOCIALACCOUNT_LOGIN_ON_GET = True
 # --- GOOGLE ANALYTICS (GA4) ---
 GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-7QLGKYYVQ7')
 
-# --- GOOGLE ADSENSE ---
+# --- CARBON ADS ---
+# Carbon is the site's ad network. It requires exclusivity, so AdSense is
+# off by default (ADSENSE_ENABLED below). Carbon issues a serve code on
+# approval: set CARBON_SERVE in .env to turn the ad units on.
+CARBON_SERVE = os.environ.get('CARBON_SERVE', '').strip()
+CARBON_PLACEMENT = os.environ.get('CARBON_PLACEMENT', 'techjobsdatacom').strip()
+
+# --- GOOGLE ADSENSE (retired in favour of Carbon) ---
+ADSENSE_ENABLED = os.environ.get(
+    'ADSENSE_ENABLED', 'False'
+).lower() in ('1', 'true', 'yes')
 ADSENSE_CLIENT_ID = 'ca-pub-1995258824270781'
 # Visible ad units stay OFF until the site passes AdSense review: unapproved
 # slots render as empty framed "Sponsored" boxes, which itself looks like

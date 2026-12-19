@@ -14,7 +14,7 @@ def global_premium_status(request):
 
 
 def adsense_context(request):
-    """Only load AdSense on public content pages (not login, dashboard, etc.)."""
+    """Only load ads (Carbon, or AdSense if re-enabled) on public content pages."""
     resolver_match = getattr(request, 'resolver_match', None)
     content_pages = getattr(django_settings, 'ADSENSE_CONTENT_PAGES', set())
     show_ads = (
@@ -24,6 +24,9 @@ def adsense_context(request):
     )
     return {
         'show_ads': show_ads,
+        'carbon_serve': getattr(django_settings, 'CARBON_SERVE', ''),
+        'carbon_placement': getattr(django_settings, 'CARBON_PLACEMENT', ''),
+        'adsense_enabled': getattr(django_settings, 'ADSENSE_ENABLED', False),
         'adsense_client': getattr(django_settings, 'ADSENSE_CLIENT_ID', ''),
         'adsense_slots': getattr(django_settings, 'ADSENSE_SLOTS', {}),
         'adsense_units_enabled': getattr(django_settings, 'ADSENSE_UNITS_ENABLED', False),

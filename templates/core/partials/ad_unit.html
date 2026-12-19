@@ -1,0 +1,5 @@
+{% comment %}
+Picks the active ad network. Carbon wins when CARBON_SERVE is set (Carbon is
+exclusive); AdSense renders only if explicitly re-enabled.
+{% endcomment %}
+{% if show_ads %}{% if carbon_serve %}{% include 'core/partials/carbon_unit.html' %}{% elif adsense_enabled %}{% include 'core/partials/adsense_unit.html' %}{% endif %}{% endif %}
