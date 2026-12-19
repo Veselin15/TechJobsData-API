@@ -5,6 +5,7 @@ at; with no EMAIL_HOST configured Django prints them to the log instead.
 """
 import logging
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -89,7 +90,7 @@ def send_digests(now=None):
                     'label': alert_label(alert),
                     'total': total,
                     'jobs': list(qs[:MAX_PER_EMAIL]),
-                    'more_url': f'{SITE}/jobs/?q={alert.keyword}' + (f'&loc={alert.location}' if alert.location else ''),
+                    'more_url': f'{SITE}/jobs/?' + urlencode({'q': alert.keyword, **({'loc': alert.location} if alert.location else {})}),
                     'unsubscribe_url': f'{SITE}/alerts/unsubscribe/{alert.token}/',
                 })
         if not sections:
