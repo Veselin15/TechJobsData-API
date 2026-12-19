@@ -6,6 +6,9 @@
     <div id="container-{{ adsterra.native_id }}"></div>
 </div>
 {% endif %}
+
+{% if adsterra.socialbar_src %}<script async data-cfasync="false" src="{{ adsterra.socialbar_src }}"></script>{% endif %}
+{% if adsterra.popunder_src %}<script async data-cfasync="false" src="{{ adsterra.popunder_src }}"></script>{% endif %}
 {% if adsterra_banners %}
 {{ adsterra|json_script:"adsterra-config" }}
 <script>
@@ -38,10 +41,13 @@
         s.onload = go; s.onerror = go; setTimeout(go, 5000);
         host.appendChild(s);
     }
-    next();
+    // Start only after the page (and the native/social/popunder scripts) has
+    // loaded: those scripts also look at the global atOptions, and banners
+    // started alongside them never request an ad.
+    function start() { setTimeout(next, 300); }
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, {once: true});
 })();
 </script>
 {% endif %}
-{% if adsterra.socialbar_src %}<script async data-cfasync="false" src="{{ adsterra.socialbar_src }}"></script>{% endif %}
-{% if adsterra.popunder_src %}<script async data-cfasync="false" src="{{ adsterra.popunder_src }}"></script>{% endif %}
 {% endif %}
