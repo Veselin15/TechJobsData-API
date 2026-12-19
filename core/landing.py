@@ -96,7 +96,7 @@ REMOTE_Q = Q(remote_type='Remote') | Q(location__icontains='remote') | Q(locatio
 
 
 def page_key(skill=None, city=None, remote=False):
-    return f"landing:v1:{skill or '-'}:{city or '-'}:{int(remote)}"
+    return f"landing:v2:{skill or '-'}:{city or '-'}:{int(remote)}"
 
 
 def describe(skill=None, city=None, remote=False):
@@ -150,9 +150,9 @@ def build_page(skill=None, city=None, remote=False):
     if len(salaries) >= 5:
         salary = {
             'n': len(salaries),
-            'median': round(median(salaries), -3),
-            'p25': round(salaries[len(salaries) // 4], -3),
-            'p75': round(salaries[(len(salaries) * 3) // 4], -3),
+            'median': int(round(median(salaries), -3)),
+            'p25': int(round(salaries[len(salaries) // 4], -3)),
+            'p75': int(round(salaries[(len(salaries) * 3) // 4], -3)),
         }
 
     top_companies = list(
@@ -206,7 +206,7 @@ def build_page(skill=None, city=None, remote=False):
 def page_counts():
     """Job counts for every landing page combination, cached. Used for the
     sitemap, the hub page and related-page links (only link pages that exist)."""
-    key = 'landing:v1:counts'
+    key = 'landing:v2:counts'
     counts = cache.get(key)
     if counts is not None:
         return counts

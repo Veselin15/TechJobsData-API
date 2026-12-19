@@ -4,10 +4,10 @@
 
 {% block title %}{{ heading }} — {{ data.total|intcomma }} Open Roles ({% now "F Y" %}) | TechJobsData{% endblock %}
 {% block canonical %}{{ canonical_url }}{% endblock %}
-{% block meta_description %}{{ data.total|intcomma }} open {{ heading|lower }}{% if data.salary %}, median salary ${{ data.salary.median|intcomma }}{% endif %}. {{ data.remote_pct }}% remote. Top employers: {% for c in data.top_companies|slice:":3" %}{{ c.company }}{% if not forloop.last %}, {% endif %}{% endfor %}. Updated daily.{% endblock %}
+{% block meta_description %}{{ data.total|intcomma }} open {{ heading }}{% if data.salary %}, median salary ${{ data.salary.median|intcomma }}{% endif %}. {{ data.remote_pct }}% remote. Top employers: {% for c in data.top_companies|slice:":3" %}{{ c.company }}{% if not forloop.last %}, {% endif %}{% endfor %}. Updated daily.{% endblock %}
 {% block og_tags %}
 <meta property="og:title" content="{{ heading }} — {{ data.total|intcomma }} open roles | TechJobsData">
-<meta property="og:description" content="Live {{ heading|lower }} with salary ranges, remote share and the companies hiring most.">
+<meta property="og:description" content="Live {{ heading }} with salary ranges, remote share and the companies hiring most.">
 <meta property="og:image" content="https://www.techjobsdata.com/static/img/logo.png">
 {% endblock %}
 
@@ -44,7 +44,7 @@
     <header class="mb-8">
         <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">{{ heading }}</h1>
         <p class="text-slate-400 leading-relaxed max-w-3xl">
-            There are <strong class="text-white">{{ data.total|intcomma }}</strong> {{ heading|lower }} in the TechJobsData index right now,
+            There are <strong class="text-white">{{ data.total|intcomma }}</strong> {{ heading }} in the TechJobsData index right now,
             collected from LinkedIn, RemoteOK, Remotive, We Work Remotely and other boards, then deduplicated and tagged.
             {% if data.salary %}Where a salary is published, the middle half of offers sits between
             <strong class="text-emerald-400">${{ data.salary.p25|intcomma }}</strong> and <strong class="text-emerald-400">${{ data.salary.p75|intcomma }}</strong> a year (USD-normalised).{% endif %}
@@ -80,7 +80,7 @@
 
     <div class="grid lg:grid-cols-3 gap-8 mt-8">
         <section class="lg:col-span-2">
-            <h2 class="text-xl font-bold text-white mb-4">Latest {{ heading|lower }}</h2>
+            <h2 class="text-xl font-bold text-white mb-4">Latest {{ heading }}</h2>
             <ul class="space-y-3">
                 {% for job in data.jobs %}
                 <li class="relative rounded-2xl border border-white/5 bg-white/[0.03] hover:bg-white/[0.07] hover:border-indigo-500/30 transition-all p-5">
@@ -96,7 +96,7 @@
                 </li>
                 {% endfor %}
             </ul>
-            <a href="{{ search_url }}" class="inline-block mt-5 text-sm font-semibold text-indigo-400 hover:text-indigo-300">See all {{ data.total|intcomma }} {{ heading|lower }} →</a>
+            <a href="{{ search_url }}" class="inline-block mt-5 text-sm font-semibold text-indigo-400 hover:text-indigo-300">See all {{ data.total|intcomma }} {{ heading }} →</a>
         </section>
 
         <aside class="space-y-6">
