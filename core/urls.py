@@ -31,6 +31,27 @@ urlpatterns = [
     path('jobs/skill/<slug:skill>/in/<slug:city>/', views.landing_page, name='jobs_skill_city'),
     path('jobs/in/<slug:city>/', views.landing_page, name='jobs_city'),
     path('job/<int:pk>/', views.job_detail, name='job_detail'),
+
+    # --- Companies & salaries ---
+    path('companies/', views.companies_index, name='companies'),
+    path('company/<slug:slug>/', views.company_detail, name='company_detail'),
+    path('salaries/', views.salaries_hub, name='salaries'),
+    path('salaries/in/<slug:city>/', views.salary_page, name='salary_city'),
+    path('salaries/<slug:skill>/', views.salary_page, name='salary_skill'),
+    path('salaries/<slug:skill>/in/<slug:city>/', views.salary_page, name='salary_skill_city'),
+
+    # --- Resume match & alerts ---
+    path('resume-match/', views.resume_match, name='resume_match'),
+    path('alerts/subscribe/', views.alert_subscribe, name='alert_subscribe'),
+    path('alerts/confirm/<str:token>/', views.alert_confirm, name='alert_confirm'),
+    path('alerts/unsubscribe/<str:token>/', views.alert_unsubscribe, name='alert_unsubscribe'),
+    path('alerts/manage/<str:token>/', views.alert_manage, name='alert_manage'),
+
+    # --- Installable app ---
+    path('manifest.webmanifest', views.web_manifest, name='web_manifest'),
+    path('sw.js', views.service_worker, name='service_worker'),
+    path('offline/', views.offline, name='offline'),
+    path('pricing/', views.pricing, name='pricing'),
     path('toggle-save/<int:job_id>/', views.toggle_save_job, name='toggle_save_job'),
     path('subscribe/', views.subscribe_alert, name='subscribe_alert'),
 

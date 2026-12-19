@@ -1,0 +1,31 @@
+{% if not profile.skills %}
+<div class="card p-8 text-center animate-fade-in-up">
+    <p class="font-semibold text-white">We couldn't find any skills in that text.</p>
+    <p class="mt-2 text-sm text-slate-400">Make sure it includes the technologies and tools you've worked with, e.g. "Python, Django, PostgreSQL, AWS".</p>
+</div>
+{% else %}
+<div class="animate-fade-in-up">
+    <div class="card p-5">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <p class="text-slate-400">Detected: <span class="font-semibold text-white">{{ profile.skills|length }} skills</span></p>
+            {% if profile.seniority %}<p class="text-slate-400">Level: <span class="font-semibold text-white">{{ profile.seniority }}</span></p>{% endif %}
+            {% if profile.years %}<p class="text-slate-400">Experience: <span class="font-semibold text-white">{{ profile.years }}+ years</span></p>{% endif %}
+        </div>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+            {% for s in profile.skills %}<span class="rounded-md bg-indigo-400/10 px-2 py-0.5 text-xs font-medium text-indigo-200">{{ s }}</span>{% endfor %}
+        </div>
+    </div>
+
+    <div class="mb-4 mt-8 flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-xl font-bold text-white">{{ results|length }} matching job{{ results|length|pluralize }}</h2>
+        <a href="#job-alerts" class="btn-ghost btn-sm">Email me new matches</a>
+    </div>
+    {% if results %}
+    <div class="space-y-3">
+        {% for job in results %}{% include 'core/partials/job_card.html' %}{% endfor %}
+    </div>
+    {% else %}
+    <div class="card p-8 text-center text-sm text-slate-400">No current jobs match those skills{% if location %} in {{ location }}{% endif %}. Try removing the city or remote filter.</div>
+    {% endif %}
+</div>
+{% endif %}

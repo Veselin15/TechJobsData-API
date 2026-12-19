@@ -1,0 +1,19 @@
+{# Job alert signup. Pass keyword/location to prefill (e.g. from a search page). #}
+<form hx-post="{% url 'alert_subscribe' %}" hx-swap="outerHTML" class="w-full" {% if compact %}data-compact{% endif %}>
+    {% csrf_token %}
+    <div class="hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="grid gap-2 {% if compact %}sm:grid-cols-1{% else %}sm:grid-cols-[1.2fr_1fr_1fr_auto]{% endif %}">
+        <input type="email" name="email" required autocomplete="email" placeholder="you@email.com" class="field py-3" aria-label="Email address">
+        <input type="text" name="keyword" value="{{ keyword|default:'' }}" placeholder="Skill or role, e.g. React" class="field py-3" aria-label="Skill or role">
+        <input type="text" name="location" value="{{ location|default:'' }}" placeholder="City or Remote (optional)" class="field py-3" aria-label="Location">
+        <button type="submit" class="btn-primary whitespace-nowrap">Create alert</button>
+    </div>
+    <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
+        <label class="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" name="remote" value="1" {% if remote_only %}checked{% endif %} class="h-4 w-4 rounded border-white/20 bg-white/10 text-indigo-500 focus:ring-indigo-500"> Remote only</label>
+        <span class="inline-flex items-center gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-1.5"><input type="radio" name="frequency" value="daily" checked class="h-4 w-4 border-white/20 bg-white/10 text-indigo-500 focus:ring-indigo-500"> Daily</label>
+            <label class="inline-flex cursor-pointer items-center gap-1.5"><input type="radio" name="frequency" value="weekly" class="h-4 w-4 border-white/20 bg-white/10 text-indigo-500 focus:ring-indigo-500"> Weekly</label>
+        </span>
+        <span class="text-slate-500">Free. Unsubscribe with one click.</span>
+    </div>
+</form>

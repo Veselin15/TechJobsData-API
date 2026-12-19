@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}API Pricing — Tech Jobs Data API Plans | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{% url 'pricing' %}{% endblock %}
+{% block meta_description %}TechJobsData API plans: start free, then upgrade for higher limits. Structured tech job listings with salaries, skills and remote status from LinkedIn, RemoteOK and more.{% endblock %}
+{% block alerts_band %}{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-2xl text-center">
+        <p class="kicker animate-fade-up">API pricing</p>
+        <h1 class="animate-fade-up mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl">Simple plans for <span class="gradient-text">job data</span></h1>
+        <p class="animate-fade-up mt-4 text-lg text-slate-400">Start free. Upgrade when you need more requests. Cancel any time.</p>
+    </div>
+    <div class="mt-12">{% include 'core/partials/pricing_plans.html' %}</div>
+    <p class="mt-10 text-center text-sm text-slate-500">Looking for a job rather than data? <a href="{% url 'job_list' %}" class="text-indigo-300 hover:underline">Browse jobs for free</a>.</p>
+</section>
+{% endblock %}

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .constants import (
     TECH_KEYWORDS, NEGATION_PATTERNS, SENIORITY_MAP,
-    SALARY_IGNORE_TERMS, SALARY_HINTS, SALARY_MULTIPLIERS,
+    SALARY_IGNORE_TERMS, SALARY_HINTS, SALARY_MULTIPLIERS, SALARY_MONTHLY_BEFORE,
     SKILL_ALIASES, NOISE_TAGS, TITLE_NOISE_PATTERNS,
     HYBRID_PATTERNS, ONSITE_PATTERNS, REMOTE_PATTERNS,
     EMPLOYMENT_PATTERNS, ROLE_CATEGORY_TITLE_RULES, ROLE_CATEGORY_SKILL_HINTS,
@@ -53,6 +53,9 @@ SENIORITY_PATTERNS = {
 
 # Salary Ignore Terms
 SALARY_IGNORE_REGEX = re.compile(r'\b(' + '|'.join(SALARY_IGNORE_TERMS) + r')\b')
+# Whole-word hints only: a bare substring check let "base" fire inside
+# "database"/"codebase" and "pay" inside "payments".
+SALARY_HINT_REGEX = re.compile(r'(?<![a-z])(?:' + '|'.join(SALARY_HINTS) + r')(?![a-z])')
 
 # Canonical casing for every known skill, keyed by lowercase form
 CANONICAL_SKILLS = {kw.lower(): kw for kw in TECH_KEYWORDS}
@@ -194,7 +197,8 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
     if not text:
         return None, None, None
 
-    text_lower = text.lower()
+    # Dutch style "€5.000,-" means a whole amount; drop the ",-"
+    text_lower = re.sub(r'(\d),-', r'\1', text.lower())
 
     # 1. Currency Detection
     # Currency codes must be whole words: a bare 'eur' substring check would
@@ -210,7 +214,12 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
             currency = code_match.group(1).upper()
 
     # 2. Helper: Determine multiplier (Yearly vs Monthly vs Hourly)
-    def get_period_multiplier(match_end_pos):
+    def get_period_multiplier(match_end_pos, match_start_pos=None):
+        # "Bruto maandsalaris tussen de €5.000 en €7.000": the period comes first
+        if match_start_pos is not None:
+            prefix = text_lower[max(0, match_start_pos - 45):match_start_pos]
+            if any(re.search(p, prefix) for p in SALARY_MONTHLY_BEFORE):
+                return 12
         # Look ahead 40 chars for "per month", "/hr", etc.
         suffix = text_lower[match_end_pos:match_end_pos + 40]
         for period, patterns in SALARY_MULTIPLIERS.items():
@@ -255,8 +264,11 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
         return bool(re.match(r'\s*[$£€]?\s*(401|403|457)\s*\(?[kb]\b', token))
 
     # --- PATTERN A: Ranges (e.g. "80-100k", "80k - 100k", "$80,000 - $120,000") ---
+    # A "k" only means thousands when it ends the token: "20krpm", "r10k"
+    # and "40k+ companies" are not money.
+    K = r'([kK](?![a-z0-9]))'
     range_pattern = re.compile(
-        rf'([$£€]?\s*(?:{NUM}))\s*([kK])?\s*(?:-|–|—|\bto\b)\s*([$£€]?\s*(?:{NUM}))\s*([kK])?')
+        rf'(?<![a-z0-9.])([$£€]?\s*(?:{NUM}))\s*{K}?\s*(?:-|–|—|/|\bto\b|\band\b|\ben\b|\bund\b|\bbis\b|\bet\b|\be\b|\bà\b)\s*([$£€]?\s*(?:{NUM}))\s*{K}?')
 
     for m in range_pattern.finditer(text_lower):
         raw_n1 = re.sub(r'[$£€\s]', '', m.group(1))  # Clean symbols
@@ -264,6 +276,8 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
 
         if is_retirement_plan(m.start(), m.end()):
             continue
+        if SALARY_IGNORE_REGEX.match(text_lower[m.end():m.end() + 20].lstrip()):
+            continue  # "10,000-20,000 employees"
         k1 = bool(m.group(2))  # First K?
         k2 = bool(m.group(4))  # Second K?
 
@@ -276,12 +290,16 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
         if v1 and v2:
             if v1 > v2:  # "150k - 120k" — store as a proper range
                 v1, v2 = v2, v1
-            mult = get_period_multiplier(m.end())
+            mult = get_period_multiplier(m.end(), m.start())
+            # "€3.000 en €5.000" with a currency but tiny values is a monthly
+            # range (common in Dutch/German listings), not a yearly one.
+            if mult == 1 and v2 < 15000 and v1 >= 1000 and re.search(r'[$£€]', m.group(0)):
+                mult = 12
             candidates.append((v1 * mult, v2 * mult))
 
     # --- PATTERN B: Single Numbers (e.g. "$120k", "5000 / month") ---
     # Only if A didn't find anything or to supplement
-    single_pattern = re.compile(rf'([$£€])?\s*({NUM})\s*([kK])?')
+    single_pattern = re.compile(rf'(?<![a-z0-9.])([$£€])?\s*({NUM})\s*{K}?')
 
     for m in single_pattern.finditer(text_lower):
         start, end = m.span()
@@ -302,15 +320,23 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
         has_k = bool(m.group(3))
         has_curr = bool(m.group(1))
 
-        # Valid salary must have a Currency Symbol OR 'k' OR 'salary' keyword nearby
+        # A lone number counts only with a currency symbol or salary wording
+        # next to it; a bare "k" is not enough ("40k+ customers").
         window = text_lower[max(0, start - 30):min(len(text_lower), end + 30)]
-        is_valid_context = any(h in window for h in SALARY_HINTS) or has_curr or has_k
+        has_hint = bool(SALARY_HINT_REGEX.search(window))
+        if has_k and not has_curr and not has_hint and text_lower[end:end + 1] == '+':
+            continue
+        is_valid_context = has_curr or has_hint
 
         if is_valid_context:
             val = parse_num(raw_val, has_k)
             if val:
-                mult = get_period_multiplier(end)
-                candidates.append((val * mult, val * mult))
+                mult = get_period_multiplier(end, start)
+                annual = val * mult
+                # A single figure outside this band is a budget, revenue or
+                # headcount far more often than a salary.
+                if 15000 <= annual <= 400000:
+                    candidates.append((annual, annual))
 
     # 4. Selection Logic
     if not candidates:

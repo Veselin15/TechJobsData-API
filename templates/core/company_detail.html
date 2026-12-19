@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load humanize job_extras %}
+
+{% block title %}{{ c.name }} Jobs — {{ c.total }} Open Role{{ c.total|pluralize }}{% if c.salary %}, Salaries{% endif %} ({% now "F Y" %}) | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{{ request.path }}{% endblock %}
+{% block meta_description %}{{ c.name }} is hiring for {{ c.total }} tech role{{ c.total|pluralize }}{% if c.locations %} in {% for loc, n in c.locations|slice:":3" %}{{ loc }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.{% if c.salary %} Median published salary ${{ c.salary.median|intcomma }}.{% endif %} {{ c.remote_pct }}% remote. See open jobs and the skills they ask for.{% endblock %}
+{% block og_tags %}
+<meta property="og:title" content="{{ c.name }} jobs: {{ c.total }} open roles | TechJobsData">
+<meta property="og:description" content="Open tech roles at {{ c.name }}, with salaries, locations and in-demand skills.">
+<meta property="og:image" content="https://www.techjobsdata.com/static/img/logo.png">
+{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+ {"@type":"ListItem","position":1,"name":"Companies","item":"https://www.techjobsdata.com{% url 'companies' %}"},
+ {"@type":"ListItem","position":2,"name":"{{ c.name|escapejs }}","item":"https://www.techjobsdata.com{{ request.path }}"}]}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <nav class="mb-6 text-xs text-slate-500" aria-label="Breadcrumb"><a href="{% url 'companies' %}" class="hover:text-white">Companies</a> <span class="mx-1">/</span> <span class="text-slate-300">{{ c.name }}</span></nav>
+
+    <header class="card relative overflow-hidden p-6 sm:p-8">
+        <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl"></div>
+        <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+            {% if c.logo %}
+            <img src="{{ c.logo }}" alt="{{ c.name }} logo" width="80" height="80" class="h-20 w-20 rounded-2xl border border-white/10 bg-white object-contain p-2"
+                 onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'grid h-20 w-20 place-items-center rounded-2xl border text-2xl font-bold {{ c.name|avatar_class }}',textContent:'{{ c.name|company_initials|escapejs }}'}))">
+            {% else %}
+            <div class="grid h-20 w-20 place-items-center rounded-2xl border text-2xl font-bold {{ c.name|avatar_class }}">{{ c.name|company_initials }}</div>
+            {% endif %}
+            <div class="min-w-0 flex-1">
+                <h1 class="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ c.name }} jobs</h1>
+                <p class="mt-2 text-slate-400">{{ c.total|intcomma }} open tech role{{ c.total|pluralize }}{% if c.newest %}, latest posted {{ c.newest|freshness|lower }}{% endif %}.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ search_url }}" class="btn-ghost btn-sm">Search all their jobs</a>
+                <a href="#job-alerts" class="btn-primary btn-sm">Alert me</a>
+            </div>
+        </div>
+    </header>
+
+    <dl class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="stat"><dd class="stat-value" data-count="{{ c.total }}">{{ c.total }}</dd><dt class="stat-label">open roles</dt></div>
+        <div class="stat"><dd class="stat-value">{% if c.salary %}${{ c.salary.median|intcomma }}{% else %}—{% endif %}</dd><dt class="stat-label">median salary{% if c.salary %} ({{ c.salary.n }} listed){% endif %}</dt></div>
+        <div class="stat"><dd class="stat-value" data-count="{{ c.remote_pct }}" data-suffix="%">{{ c.remote_pct }}%</dd><dt class="stat-label">fully remote</dt></div>
+        <div class="stat"><dd class="stat-value" data-count="{{ c.hybrid_pct }}" data-suffix="%">{{ c.hybrid_pct }}%</dd><dt class="stat-label">hybrid</dt></div>
+    </dl>
+
+    <div class="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
+        <section>
+            <h2 class="mb-4 text-xl font-bold text-white">Open roles at {{ c.name }}</h2>
+            <div class="space-y-3">
+                {% for job in c.jobs %}
+                <div data-reveal>{% include 'core/partials/job_card.html' with show_company=False %}</div>
+                {% endfor %}
+            </div>
+            {% if c.total > c.jobs|length %}
+            <a href="{{ search_url }}" class="btn-ghost mt-5 w-full">See all {{ c.total }} roles →</a>
+            {% endif %}
+        </section>
+
+        <aside class="space-y-4">
+            {% if c.salary %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Published salaries</h3>
+                <p class="mt-3 font-display text-2xl font-bold text-white">${{ c.salary.low|intcomma }} – ${{ c.salary.high|intcomma }}</p>
+                <p class="mt-1 text-xs text-slate-400">Range across {{ c.salary.n }} listings with a salary (USD, midpoints)</p>
+            </div>
+            {% endif %}
+            {% if c.skills %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Skills they ask for</h3>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                    {% for s in c.skills %}<a href="{% url 'job_list' %}?q={{ s|urlencode }}" class="chip">{{ s }}</a>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if c.locations %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Where they hire</h3>
+                <ul class="mt-3 space-y-2 text-sm">
+                    {% for loc, n in c.locations %}<li class="flex justify-between gap-3"><span class="truncate text-slate-300">{{ loc }}</span><span class="tabular-nums text-slate-500">{{ n }}</span></li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if c.seniority %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Seniority</h3>
+                <ul class="mt-3 space-y-2.5 text-sm">
+                    {% for s in c.seniority %}
+                    <li><div class="flex justify-between text-slate-300"><span>{{ s.seniority }}</span><span class="text-slate-500">{{ s.n }}</span></div>
+                        <div class="bar-track mt-1.5"><div class="bar-fill" style="width:{% widthratio s.n c.total 100 %}%"></div></div></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% include 'core/partials/ad_unit.html' with variant='rectangle' %}
+            {% if similar %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Similar companies hiring</h3>
+                <ul class="mt-3 space-y-2 text-sm">
+                    {% for slug, name, n in similar %}<li><a href="{% url 'company_detail' slug %}" class="flex justify-between gap-3 text-slate-300 hover:text-white"><span class="truncate">{{ name }}</span><span class="text-slate-500">{{ n }}</span></a></li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

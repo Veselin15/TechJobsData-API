@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load humanize job_extras %}
+
+{% block title %}{{ heading }} ({{ month }}): ${{ d.stats.median|intcomma }} Median | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{{ request.path }}{% endblock %}
+{% block meta_description %}{{ heading }}: the median published salary is ${{ d.stats.median|intcomma }}, with the middle half earning ${{ d.stats.p25|intcomma }}–${{ d.stats.p75|intcomma }}. Based on {{ d.stats.n }} current job listings. Updated {{ month }}.{% endblock %}
+{% block og_tags %}
+<meta property="og:title" content="{{ heading }}: ${{ d.stats.median|intcomma }} median ({{ month }})">
+<meta property="og:description" content="From {{ d.stats.n }} live job listings: percentiles, seniority, remote vs office and the best-paying open roles.">
+<meta property="og:image" content="https://www.techjobsdata.com/static/img/logo.png">
+{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+ {"@type":"Question","name":"What is the average {{ heading|lower|escapejs }}?","acceptedAnswer":{"@type":"Answer","text":"The median published salary is ${{ d.stats.median|intcomma }} per year across {{ d.stats.n }} current listings, with the middle 50% between ${{ d.stats.p25|intcomma }} and ${{ d.stats.p75|intcomma }}."}},
+ {"@type":"Question","name":"What do the top earners make?","acceptedAnswer":{"@type":"Answer","text":"The top 10% of listings publish ${{ d.stats.p90|intcomma }} or more."}}]}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <nav class="mb-6 text-xs text-slate-500" aria-label="Breadcrumb"><a href="{% url 'salaries' %}" class="hover:text-white">Salaries</a>{% if skill and city %} <span class="mx-1">/</span> <a href="{% url 'salary_skill' skill %}" class="hover:text-white">{{ skill_label }}</a>{% endif %} <span class="mx-1">/</span> <span class="text-slate-300">{{ heading }}</span></nav>
+
+    <header class="grid items-end gap-8 lg:grid-cols-[1.2fr_1fr]">
+        <div>
+            <p class="kicker">Salary report · {{ month }}</p>
+            <h1 class="mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{{ heading }}</h1>
+            <p class="mt-4 max-w-xl text-lg text-slate-400">Based on <strong class="text-white">{{ d.stats.n }}</strong> current listings that publish a salary.</p>
+        </div>
+        <div class="card ring-gradient p-6">
+            <p class="text-sm text-slate-400">Median salary</p>
+            <p class="mt-1 font-display text-5xl font-extrabold text-white" data-count="{{ d.stats.median }}" data-prefix="$">${{ d.stats.median|intcomma }}</p>
+            <p class="mt-2 text-sm text-slate-400">Middle 50%: <span class="text-white">${{ d.stats.p25|intcomma }} – ${{ d.stats.p75|intcomma }}</span></p>
+        </div>
+    </header>
+
+    <dl class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div class="stat"><dd class="stat-value">${{ d.stats.p10|intcomma }}</dd><dt class="stat-label">10th percentile</dt></div>
+        <div class="stat"><dd class="stat-value">${{ d.stats.p25|intcomma }}</dd><dt class="stat-label">25th percentile</dt></div>
+        <div class="stat"><dd class="stat-value">${{ d.stats.p75|intcomma }}</dd><dt class="stat-label">75th percentile</dt></div>
+        <div class="stat"><dd class="stat-value">${{ d.stats.p90|intcomma }}</dd><dt class="stat-label">90th percentile</dt></div>
+    </dl>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <section class="card p-6" data-reveal>
+            <h2 class="text-lg font-bold text-white">Salary distribution</h2>
+            <p class="text-sm text-slate-400">Number of listings per $20k band</p>
+            <div class="mt-6 flex h-56 items-end gap-1.5" role="img" aria-label="Histogram of published salaries">
+                {% for b in d.histogram %}
+                <div class="group relative flex h-full flex-1 flex-col justify-end">
+                    <div class="w-full rounded-t-md bg-gradient-to-t from-indigo-600/70 to-cyan-400/80 transition-all duration-500 group-hover:from-indigo-500 group-hover:to-cyan-300" style="height:{{ b.pct|default:1 }}%;min-height:2px"></div>
+                    <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-[11px] text-white opacity-0 shadow-lg transition group-hover:opacity-100">${% widthratio b.from 1000 1 %}k{% if b.open_end %}+{% else %}–{% widthratio b.to 1000 1 %}k{% endif %} · {{ b.n }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-2 flex justify-between text-[11px] text-slate-500">
+                <span>${% widthratio d.histogram.0.from 1000 1 %}k</span><span>${% widthratio d.top 1000 1 %}k</span>
+            </div>
+        </section>
+
+        <section class="space-y-6">
+            {% if d.seniority %}
+            <div class="card p-6" data-reveal>
+                <h2 class="text-lg font-bold text-white">By seniority</h2>
+                <ul class="mt-4 space-y-3 text-sm">
+                    {% for s in d.seniority %}
+                    <li class="flex items-center justify-between gap-3"><span class="text-slate-300">{{ s.label }} <span class="text-xs text-slate-500">({{ s.n }})</span></span><span class="font-semibold tabular-nums text-white">${{ s.median|intcomma }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if d.remote and d.office %}
+            <div class="card p-6" data-reveal>
+                <h2 class="text-lg font-bold text-white">Remote vs office</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3 text-center">
+                    <div class="rounded-xl bg-emerald-400/10 p-4"><p class="text-xs text-emerald-300">Remote</p><p class="mt-1 font-display text-xl font-bold text-white">${{ d.remote.median|intcomma }}</p><p class="text-[11px] text-slate-500">{{ d.remote.n }} listings</p></div>
+                    <div class="rounded-xl bg-white/5 p-4"><p class="text-xs text-slate-300">On-site / hybrid</p><p class="mt-1 font-display text-xl font-bold text-white">${{ d.office.median|intcomma }}</p><p class="text-[11px] text-slate-500">{{ d.office.n }} listings</p></div>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if d.cities %}
+    <section class="card mt-6 p-6" data-reveal>
+        <h2 class="text-lg font-bold text-white">By city</h2>
+        <ul class="mt-5 grid gap-x-10 gap-y-3.5 md:grid-cols-2">
+            {% for c in d.cities %}
+            <li><a href="{% if skill %}{% url 'salary_skill_city' skill c.slug %}{% else %}{% url 'salary_city' c.slug %}{% endif %}" class="group grid grid-cols-[7rem_1fr_5rem] items-center gap-3 text-sm">
+                <span class="truncate text-slate-300 group-hover:text-white">{{ c.label }}</span>
+                <span class="bar-track"><span class="bar-fill block" style="width:{{ c.pct }}%"></span></span>
+                <span class="text-right font-semibold tabular-nums text-white">${{ c.median|intcomma }}</span></a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <section class="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
+        <div>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <h2 class="text-xl font-bold text-white">Best-paying open roles</h2>
+                {% if jobs_url %}<a href="{{ jobs_url }}" class="btn-ghost btn-sm">All {{ skill_label|default:'' }} jobs{% if city_label %} in {{ city_label }}{% endif %} →</a>{% endif %}
+            </div>
+            <div class="space-y-3">{% for job in d.best_paid %}<div data-reveal>{% include 'core/partials/job_card.html' %}</div>{% endfor %}</div>
+        </div>
+        <aside class="space-y-4">
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Know your number</h3>
+                <p class="mt-2 text-sm text-slate-400">Paste your resume to find jobs that match your skills, ranked by fit.</p>
+                <a href="{% url 'resume_match' %}" class="btn-primary btn-sm mt-4 w-full">Match my resume</a>
+            </div>
+            {% include 'core/partials/ad_unit.html' with variant='rectangle' %}
+            {% if related %}
+            <div class="card p-5">
+                <h3 class="text-sm font-semibold text-white">Related salary reports</h3>
+                <ul class="mt-3 space-y-2 text-sm">{% for label, url in related %}<li><a href="{{ url }}" class="text-slate-300 hover:text-white">{{ label }}</a></li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+        </aside>
+    </section>
+</div>
+{% endblock %}

@@ -101,6 +101,7 @@ SALARY_IGNORE_TERMS = [
     r"products", r"services", r"projects", r"applications",
     r"servers", r"nodes", r"requests", r"lines of code",
     r"registered users", r"students", r"graduates", r"partners",
+    r"reviews", r"stars", r"companies", r"developers", r"businesses", r"merchants",
 
     # --- NEW: Time & Metric units to ignore ---
     r"hours", r"hour", r"hrs", r"days", r"day", r"weeks", r"week",
@@ -115,12 +116,22 @@ SALARY_HINTS = [
     # Period hints (crucial for detecting '4000 per month')
     r"per month", r"monthly", r"/mo", r"p\.m\.",
     r"per hour", r"hourly", r"/hr", r"p\.h\.",
-    r"per day", r"daily"
+    r"per day", r"daily",
+    # Common European wording (Arbeitnow carries NL/DE/FR/IT listings)
+    r"salaris", r"maandsalaris", r"gehalt", r"jahresgehalt", r"salaire",
+    r"r[ée]mun[ée]ration", r"retribuzione", r"ral", r"stipendio", r"brutto", r"bruto",
+]
+
+# Words just before a figure that make it a monthly amount
+SALARY_MONTHLY_BEFORE = [
+    r"monthly salary", r"maandsalaris", r"monatsgehalt", r"salaire mensuel",
+    r"per month", r"stipendio mensile",
 ]
 
 # 6. Period Multipliers (To convert everything to Annual)
 SALARY_MULTIPLIERS = {
-    'monthly': [r'per month', r'/\s*month', r'/\s*mo\b', r'monthly', r'p\.m\.'],
+    'monthly': [r'per month', r'/\s*month', r'/\s*mo\b', r'monthly', r'p\.m\.',
+                r'per maand', r'pro monat', r'im monat', r'par mois', r'al mese', r'mensuel'],
     'yearly': [r'per year', r'/\s*year', r'/\s*yr\b', r'yearly', r'annually', r'p\.a\.', r'per annum'],
     'hourly': [r'per hour', r'/\s*hour', r'/\s*hr\b', r'hourly', r'p\.h\.', r'an hour'],
     'daily': [r'per day', r'/\s*day', r'daily']

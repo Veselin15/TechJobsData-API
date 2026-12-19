@@ -1,59 +1,63 @@
 {% load static %}
-<footer class="bg-slate-950 border-t border-white/10 text-slate-400">
-    <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-
-            <div class="col-span-1 md:col-span-1">
-                <a href="/" class="flex items-center gap-3 z-50">
-                    <img src="{% static 'img/logo.png' %}" alt="TechJobsData" class="h-10 w-auto object-contain">
-                    <span class="text-xl font-bold text-white tracking-tight hover:text-indigo-400 transition-colors">TechJobsData</span>
+<footer class="relative mt-auto border-t border-white/10 bg-ink-950/80">
+    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 gap-10 md:grid-cols-5">
+            <div class="col-span-2">
+                <a href="/" class="flex items-center gap-2.5">
+                    <img src="{% static 'img/logo.png' %}" alt="" width="36" height="36" class="h-9 w-9 object-contain">
+                    <span class="font-display text-lg font-bold text-white">TechJobs<span class="gradient-text">Data</span></span>
                 </a>
-                <p class="mt-4 text-sm text-slate-500">
-                    The #1 API for real-time remote job data. Built for developers, by developers.
+                <p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">
+                    Tech jobs from LinkedIn, RemoteOK, We Work Remotely and more, deduplicated and enriched with salaries, skills and remote status. Updated twice a day.
                 </p>
-                <div class="mt-6 text-xs text-slate-600 space-y-1">
-                    <p>TechJobsData Inc.</p>
-                    <p>Dobrotitsa 34 D</p>
-                    <p>Dobrich, Bulgaria 9300</p>
-                    <p class="mt-2 text-indigo-400">support@techjobsdata.com</p>
+                <div class="mt-6 flex flex-wrap gap-2">
+                    <button type="button" data-install hidden class="btn-ghost btn-sm">Install app</button>
+                    <a href="#job-alerts" class="btn-ghost btn-sm">Get job alerts</a>
+                    <a href="{% url 'developer_guide' %}" class="btn-ghost btn-sm">Jobs API</a>
                 </div>
+                <address class="mt-8 not-italic text-xs leading-5 text-slate-500">
+                    TechJobsData Inc. · Dobrotitsa 34 D, Dobrich, Bulgaria 9300<br>
+                    <a href="mailto:support@techjobsdata.com" class="text-slate-400 hover:text-white">support@techjobsdata.com</a>
+                </address>
             </div>
 
             <div>
-                <h3 class="text-sm font-semibold text-white tracking-wider uppercase">Product</h3>
-                <ul class="mt-4 space-y-3">
-                    <li><a href="{% url 'job_list' %}" class="text-sm hover:text-indigo-400 transition-colors">Browse Jobs</a></li>
-                    <li><a href="{% url 'jobs_hub' %}" class="text-sm hover:text-indigo-400 transition-colors">Jobs by Skill &amp; City</a></li>
-                    <li><a href="{% url 'jobs_remote' %}" class="text-sm hover:text-indigo-400 transition-colors">Remote Tech Jobs</a></li>
-                    <li><a href="{% url 'insights' %}" class="text-sm hover:text-indigo-400 transition-colors">Market Insights</a></li>
-                    <li><a href="{% url 'guide_list' %}" class="text-sm hover:text-indigo-400 transition-colors">Career Guides</a></li>
-                    <li><a href="{% url 'developer_guide' %}" class="text-sm hover:text-indigo-400 transition-colors">Documentation</a></li>
-                    <li>
-                        <button data-modal-target="pricing-modal" data-modal-toggle="pricing-modal" class="text-sm hover:text-indigo-400 transition-colors">Pricing</button>
-                    </li>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Find jobs</h3>
+                <ul class="mt-4 space-y-2.5 text-sm">
+                    <li><a href="{% url 'job_list' %}" class="text-slate-400 hover:text-white">All tech jobs</a></li>
+                    <li><a href="{% url 'jobs_remote' %}" class="text-slate-400 hover:text-white">Remote jobs</a></li>
+                    <li><a href="{% url 'jobs_hub' %}" class="text-slate-400 hover:text-white">By skill &amp; city</a></li>
+                    <li><a href="{% url 'companies' %}" class="text-slate-400 hover:text-white">Companies hiring</a></li>
+                    <li><a href="{% url 'resume_match' %}" class="text-slate-400 hover:text-white">Resume match</a></li>
                 </ul>
             </div>
 
             <div>
-                <h3 class="text-sm font-semibold text-white tracking-wider uppercase">Company</h3>
-                <ul class="mt-4 space-y-3">
-                    <li><a href="{% url 'about' %}" class="text-sm hover:text-indigo-400 transition-colors">About Us</a></li>
-                    <li><a href="{% url 'contact' %}" class="text-sm hover:text-indigo-400 transition-colors">Contact</a></li>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Research</h3>
+                <ul class="mt-4 space-y-2.5 text-sm">
+                    <li><a href="{% url 'salaries' %}" class="text-slate-400 hover:text-white">Salary explorer</a></li>
+                    <li><a href="{% url 'insights' %}" class="text-slate-400 hover:text-white">Market insights</a></li>
+                    <li><a href="{% url 'guide_list' %}" class="text-slate-400 hover:text-white">Career guides</a></li>
+                    <li><a href="{% url 'developer_guide' %}" class="text-slate-400 hover:text-white">API documentation</a></li>
+                    <li><a href="{% url 'pricing' %}" class="text-slate-400 hover:text-white">API pricing</a></li>
                 </ul>
             </div>
 
             <div>
-                <h3 class="text-sm font-semibold text-white tracking-wider uppercase">Legal</h3>
-                <ul class="mt-4 space-y-3">
-                    <li><a href="{% url 'privacy' %}" class="text-sm hover:text-indigo-400 transition-colors">Privacy Policy</a></li>
-                    <li><a href="{% url 'terms' %}" class="text-sm hover:text-indigo-400 transition-colors">Terms of Service</a></li>
-                    <li><a href="{% url 'terms' %}#refunds" class="text-sm hover:text-indigo-400 transition-colors">Refund Policy</a></li>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Company</h3>
+                <ul class="mt-4 space-y-2.5 text-sm">
+                    <li><a href="{% url 'about' %}" class="text-slate-400 hover:text-white">About</a></li>
+                    <li><a href="{% url 'contact' %}" class="text-slate-400 hover:text-white">Contact</a></li>
+                    <li><a href="{% url 'privacy' %}" class="text-slate-400 hover:text-white">Privacy</a></li>
+                    <li><a href="{% url 'terms' %}" class="text-slate-400 hover:text-white">Terms</a></li>
+                    <li><a href="{% url 'terms' %}#refunds" class="text-slate-400 hover:text-white">Refunds</a></li>
                 </ul>
             </div>
-
         </div>
-        <div class="mt-12 border-t border-white/10 pt-8 text-center text-sm text-slate-600">
-            &copy; {% now "Y" %} TechJobsData Inc. All rights reserved.
+
+        <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-500 sm:flex-row">
+            <p>&copy; {% now "Y" %} TechJobsData Inc. All rights reserved.</p>
+            <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Listings refreshed twice daily</p>
         </div>
     </div>
 </footer>

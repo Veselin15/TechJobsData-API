@@ -1,0 +1,7 @@
+Confirm your TechJobsData job alert
+
+You asked for {{ alert.get_frequency_display|lower }} emails about new {{ label }}.
+
+Confirm here: {{ confirm_url }}
+
+If you didn't ask for this, ignore this email and nothing will be sent.

@@ -5,7 +5,7 @@ These run against a real Postgres test database: the tsvector trigger from
 migration 0007 fires on insert, so what's tested here is the actual
 production search path, not a mock.
 """
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from jobs.models import Job
 from jobs.search import (
@@ -128,3 +128,50 @@ class SearchEngineTests(TestCase):
         result = self.search('senior python developer')
         self.assertIn(self.python_job, result.queryset)
         self.assertNotIn(self.java_job, result.queryset)
+
+
+class SalaryParserTests(SimpleTestCase):
+    """parse_salary must find real pay and ignore look-alike numbers."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        import sys
+        from pathlib import Path
+        from django.conf import settings
+        root = str(Path(settings.BASE_DIR) / 'scraper_service')
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from scraper_service.utils import parse_salary
+        cls.parse = staticmethod(parse_salary)
+
+    def test_real_salaries(self):
+        self.assertEqual(self.parse('Salary: $120k - $150k per year')[:2], (120000, 150000))
+        self.assertEqual(self.parse('Compensation 80-100k EUR')[:3], (80000, 100000, 'EUR'))
+        self.assertEqual(self.parse('£65,000 - £75,000')[:2], (65000, 75000))
+        self.assertEqual(self.parse('Base salary of $140,000')[:2], (140000, 140000))
+        self.assertEqual(self.parse('Pay: 5,000 per month')[:2], (60000, 60000))
+        self.assertEqual(self.parse('Bruto maandsalaris tussen de €5.000,- en €7.000,-')[:3], (60000, 84000, 'EUR'))
+        self.assertEqual(self.parse('Een salaris tussen de €3.000 en €5.000')[:2], (36000, 60000))
+        self.assertEqual(self.parse('Retribuzione RAL: 30/45k')[:2], (30000, 45000))
+        self.assertEqual(self.parse('salary between $100k and $130k')[:2], (100000, 130000))
+        self.assertEqual(self.parse('Backend Java Engineer (salary up to GBP 250k+)')[:3], (250000, 250000, 'GBP'))
+
+    def test_not_salaries(self):
+        for text in (
+            'Manage web architecture at scale (handling 20krpm and above).',
+            'We partner with 40K+ companies of all sizes.',
+            'Experience with r10k / Code Manager workflows.',
+            'Scale our database to 50k writes on the codebase.',
+            'We have 10,000-20,000 employees worldwide.',
+            'Join a team serving 2M+ users and 300k customers.',
+            'Matching 401k plan.',
+            'Rated 4.7 on Trustpilot, based on 60,000 reviews.',
+            'Information Security Management System (ISO/IEC 27001)',
+            'One $500K customer becomes a $2M customer.',
+            'Earned 190K+ GitHub stars.',
+            'DevOps Engineer (GCP) - Remote Work | REF#311518',
+            'Available 24/7 with 3 to 5 years of experience.',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.parse(text), (None, None, None))

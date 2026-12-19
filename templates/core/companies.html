@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load humanize job_extras %}
+
+{% block title %}{% if query %}Companies matching "{{ query }}"{% else %}{{ company_total|intcomma }} Tech Companies Hiring Now{% endif %} | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{{ request.path }}{% endblock %}
+{% block meta_description %}Browse {{ company_total|intcomma }} companies hiring tech talent right now, with their open roles, salaries, locations and the skills they ask for. Updated daily.{% endblock %}
+{% block extra_head %}{% if query %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-7xl px-4 pb-6 pt-12 sm:px-6 lg:px-8">
+    <div class="max-w-3xl">
+        <p class="kicker animate-fade-up">Companies</p>
+        <h1 class="animate-fade-up mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl">Who's hiring <span class="gradient-text">right now</span></h1>
+        <p class="animate-fade-up mt-4 text-lg text-slate-400">{{ company_total|intcomma }} companies with open tech roles. Each page shows what they pay, where they hire and the skills they want.</p>
+    </div>
+    <form method="get" class="animate-fade-up mt-8 flex max-w-xl gap-2" role="search">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search companies, e.g. Stripe" class="field" data-search-focus aria-label="Search companies">
+        <button class="btn-primary">Search</button>
+    </form>
+</section>
+
+{% if top %}
+<section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <h2 class="mb-5 text-lg font-semibold text-white">Most open roles</h2>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {% for slug, name, n in top %}
+        <a href="{% url 'company_detail' slug %}" class="card card-hover spotlight group flex items-center gap-4 p-4" data-reveal data-reveal-delay="{% widthratio forloop.counter0 1 30 %}">
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border text-sm font-bold {{ name|avatar_class }}">{{ name|company_initials }}</span>
+            <span class="min-w-0">
+                <span class="block truncate font-semibold text-white group-hover:text-indigo-200">{{ name }}</span>
+                <span class="text-sm text-slate-400"><span class="tabular-nums text-slate-300">{{ n|intcomma }}</span> open job{{ n|pluralize }}</span>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    {% if query %}<h2 class="mb-5 text-lg font-semibold text-white">{{ rows|length }} compan{{ rows|length|pluralize:"y,ies" }} found</h2>{% else %}<h2 class="mb-5 text-lg font-semibold text-white">More companies hiring</h2>{% endif %}
+    {% if rows %}
+    <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+        {% for slug, name, n in rows %}
+        <a href="{% url 'company_detail' slug %}" class="flex items-center justify-between gap-3 border-b border-white/5 py-3 text-sm hover:text-white">
+            <span class="truncate text-slate-300">{{ name }}</span>
+            <span class="shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-xs tabular-nums text-slate-400">{{ n }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card p-10 text-center">
+        <p class="text-white">No company pages match "{{ query }}".</p>
+        <p class="mt-2 text-sm text-slate-400">Smaller employers don't get their own page yet. <a href="{% url 'job_list' %}?q={{ query|urlencode }}" class="text-indigo-300 underline">Search their jobs instead</a>.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

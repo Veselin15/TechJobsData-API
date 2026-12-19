@@ -32,9 +32,9 @@
     {% endif %}
 
     {% for job in page_obj %}
-    <div class="group relative bg-white/[0.03] hover:bg-white/[0.07] transition-all duration-300 border border-white/5 rounded-2xl overflow-hidden hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/5">
+    <div class="card card-hover spotlight group relative overflow-hidden" data-reveal>
 
-        <div class="absolute left-0 top-0 bottom-0 w-1.5
+        <div class="absolute left-0 top-4 bottom-4 w-1 rounded-r-full opacity-70
             {% if job.source == 'LinkedIn' %}bg-blue-500{% elif job.source == 'Glassdoor' %}bg-green-500{% elif job.source == 'Remotive' %}bg-cyan-500{% elif job.source == 'Arbeitnow' %}bg-pink-500{% elif job.source == 'Jobicy' %}bg-violet-500{% else %}bg-orange-500{% endif %}">
         </div>
 

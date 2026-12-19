@@ -1,0 +1,44 @@
+{% load job_extras %}
+{# Compact job card. Optional: show_company=False, match (job.match_pct set). #}
+<article class="card card-hover spotlight group relative flex gap-4 p-4 sm:p-5">
+    <div class="shrink-0">
+        {% if job.company_logo %}
+            <img src="{{ job.company_logo }}" alt="" loading="lazy" width="44" height="44"
+                 class="h-11 w-11 rounded-xl border border-white/10 bg-white object-contain p-1"
+                 onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'h-11 w-11 rounded-xl border grid place-items-center text-sm font-bold {{ job.company|avatar_class }}',textContent:'{{ job.company|company_initials|escapejs }}'}))">
+        {% else %}
+            <div class="grid h-11 w-11 place-items-center rounded-xl border text-sm font-bold {{ job.company|avatar_class }}">{{ job.company|company_initials }}</div>
+        {% endif %}
+    </div>
+    <div class="min-w-0 flex-1">
+        <h3 class="font-sans text-[15px] font-semibold leading-snug text-white transition-colors group-hover:text-indigo-200">
+            <a href="{% url 'job_detail' job.id %}" class="focus:outline-none"><span class="absolute inset-0 rounded-2xl" aria-hidden="true"></span>{{ job.title|truncatechars:80 }}</a>
+        </h3>
+        <p class="mt-1 truncate text-sm text-slate-400">
+            {% if show_company is not False %}<span class="text-slate-300">{{ job.company|truncatechars:34 }}</span> · {% endif %}{{ job.location|truncatechars:38 }}
+        </p>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+            {% if job.remote_type == 'Remote' %}<span class="badge-remote"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Remote</span>{% elif job.remote_type == 'Hybrid' %}<span class="badge-hybrid">Hybrid</span>{% endif %}
+            {% with s=job|salary_compact %}{% if s %}<span class="font-semibold text-emerald-300">{{ s }}</span>{% endif %}{% endwith %}
+            {% if job.posted_at|is_new %}<span class="badge-new">New</span>{% else %}<span class="text-slate-500">{{ job.posted_at|freshness }}</span>{% endif %}
+        </div>
+        {% if job.match_skills %}
+        <div class="relative z-10 mt-3 flex flex-wrap gap-1.5">
+            {% for s in job.match_skills %}<span class="rounded-md bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">✓ {{ s }}</span>{% endfor %}
+            {% for s in job.missing_skills %}<span class="rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-500">{{ s }}</span>{% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% if job.match_pct %}
+    <div class="shrink-0 text-right">
+        <div class="relative grid h-14 w-14 place-items-center">
+            <svg class="absolute inset-0 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-width="3" class="text-white/10"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke-width="3" stroke-linecap="round" stroke="url(#mg)" stroke-dasharray="{{ job.match_pct }} 100" pathLength="100"/>
+            </svg>
+            <span class="font-display text-sm font-bold text-white">{{ job.match_pct }}%</span>
+        </div>
+        <p class="mt-1 text-[10px] uppercase tracking-wider text-slate-500">match</p>
+    </div>
+    {% endif %}
+</article>

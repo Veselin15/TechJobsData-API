@@ -52,7 +52,20 @@ def index(request):
                   'salary_min', 'salary_max', 'currency')[:8]
         )
         cache.set('homepage_latest_v1', latest, 60 * 15)
-    return render(request, 'core/index.html', {**stats, 'latest_jobs': latest})
+    extras = cache.get('homepage_extras_v1')
+    if extras is None:
+        from . import companies as _co, salaries as _sal
+        hub = cache.get('salaries:v1:hub')  # warmed by warm_caches; never built inline here
+        extras = {
+            'remote_count': Job.objects.filter(Q(remote_type='Remote') | Q(location__icontains='remote')).count(),
+            'top_companies': [(slug, name, n) for slug, (name, n) in list(_co.directory().items())[:10]],
+            'salary_teaser': hub['skills'][:6] if hub else [],
+        }
+        cache.set('homepage_extras_v1', extras, 60 * 30 if hub else 60 * 5)
+    return render(request, 'core/index.html', {
+        **stats, **extras, 'latest_jobs': latest,
+        'match_demo': [(94, 82), (87, 70), (78, 58)],
+    })
 
 
 def developer_guide(request):
@@ -520,6 +533,7 @@ def job_detail(request, pk):
         'explore_links': links['explore'],
         'company_count': company_count,
         'company_search_url': reverse('job_list') + '?' + urlencode({'q': job.company}),
+        'company_url': _company_url(job.company),
     })
 
 
@@ -736,3 +750,233 @@ def jobs_hub(request):
     return render(request, 'core/jobs_hub.html', {
         'skills': skills, 'cities': cities, 'remote': remote, 'combos': combos,
     })
+
+
+# --- Company pages ---
+
+from . import companies as _companies  # noqa: E402
+
+
+def companies_index(request):
+    directory = _companies.directory()
+    q = (request.GET.get('q') or '').strip().lower()
+    rows = [(slug, name, n) for slug, (name, n) in directory.items()]
+    if q:
+        rows = [r for r in rows if q in r[1].lower()]
+    return render(request, 'core/companies.html', {
+        'top': rows[:24] if not q else [],
+        'rows': rows[:200] if q else rows[24:400],
+        'query': request.GET.get('q', ''),
+        'company_total': len(directory),
+    })
+
+
+def company_detail(request, slug):
+    data = _companies.build(slug)
+    if not data:
+        raise Http404
+    return render(request, 'core/company_detail.html', {
+        'c': data,
+        'similar': _companies.similar(slug),
+        'search_url': reverse('job_list') + '?' + urlencode({'q': data['name']}),
+        'salary_url': None,
+    })
+
+
+# --- Salary explorer ---
+
+from . import salaries as _salaries  # noqa: E402
+
+
+def salaries_hub(request):
+    return render(request, 'core/salaries_hub.html', _salaries.hub())
+
+
+def salary_page(request, skill=None, city=None):
+    if (skill and skill not in _landing.SKILLS) or (city and city not in _landing.CITIES):
+        raise Http404
+    data = _salaries.build(skill, city)
+    if not data:
+        raise Http404
+    skill_label, city_label, heading = _salaries.describe(skill, city)
+    counts = _salaries.counts()
+    ok = lambda k: counts.get(k, 0) >= _salaries.MIN_SAMPLES  # noqa: E731
+    related = []
+    if skill:
+        for c in _landing.CITIES:
+            if c != city and ok((skill, c)):
+                related.append((f'{skill_label} in {_landing.CITIES[c][0]}', reverse('salary_skill_city', args=[skill, c])))
+        if city:
+            related.insert(0, (f'{skill_label} worldwide', reverse('salary_skill', args=[skill])))
+    if city:
+        for s in _landing.SKILLS:
+            if s != skill and ok((s, city)):
+                related.append((f'{_landing.SKILLS[s][0]} in {city_label}', reverse('salary_skill_city', args=[s, city])))
+        if skill:
+            related.insert(0, (f'All tech in {city_label}', reverse('salary_city', args=[city])))
+    jobs_counts = _landing.page_counts()
+    jobs_key = (skill, city, False)
+    jobs_url = None
+    if jobs_counts.get(jobs_key, 0) >= _landing.MIN_JOBS:
+        jobs_url = _landing_url(skill, city, False)
+    return render(request, 'core/salary_page.html', {
+        'd': data,
+        'heading': heading,
+        'skill': skill, 'city': city,
+        'skill_label': skill_label, 'city_label': city_label,
+        'related': related[:20],
+        'jobs_url': jobs_url,
+        'month': timezone.now().strftime('%B %Y'),
+    })
+
+
+# --- Resume match ---
+
+from . import resume as _resume  # noqa: E402
+
+
+def resume_match(request):
+    ctx = {'text': '', 'profile': None, 'results': None}
+    if request.method == 'POST':
+        text = (request.POST.get('resume') or '')[:_resume.MAX_TEXT]
+        location = (request.POST.get('location') or '').strip()[:60]
+        remote_only = bool(request.POST.get('remote'))
+        profile, results = _resume.match(text, location, remote_only)
+        ctx = {'text': text, 'profile': profile, 'results': results,
+               'location': location, 'remote_only': remote_only}
+        if request.headers.get('HX-Request'):
+            return render(request, 'core/partials/resume_results.html', ctx)
+    return render(request, 'core/resume_match.html', ctx)
+
+
+# --- Job alerts (double opt-in) ---
+
+from django.views.decorators.csrf import csrf_exempt  # noqa: E402
+from django.core.validators import validate_email  # noqa: E402
+from django.core.exceptions import ValidationError  # noqa: E402
+from . import alerts as _alerts  # noqa: E402
+
+
+@require_POST
+def alert_subscribe(request):
+    if request.POST.get('website'):  # honeypot: bots fill every field
+        return render(request, 'core/partials/alert_result.html', {'ok': True})
+    email = (request.POST.get('email') or '').strip()[:254]
+    keyword = (request.POST.get('keyword') or '').strip()[:100] or 'all jobs'
+    location = (request.POST.get('location') or '').strip()[:100]
+    remote_only = bool(request.POST.get('remote'))
+    frequency = 'weekly' if request.POST.get('frequency') == 'weekly' else 'daily'
+    try:
+        validate_email(email)
+    except ValidationError:
+        return render(request, 'core/partials/alert_result.html', {'error': 'Please enter a valid email address.'})
+    if JobAlert.objects.filter(email__iexact=email, is_active=True).count() >= 10:
+        return render(request, 'core/partials/alert_result.html', {'error': 'You already have 10 alerts. Remove one first.'})
+    alert, created = JobAlert.objects.get_or_create(
+        email=email, keyword=keyword, location=location, remote_only=remote_only,
+        defaults={'frequency': frequency},
+    )
+    if alert.confirmed and alert.is_active:
+        return render(request, 'core/partials/alert_result.html', {'ok': True, 'already': True, 'label': _alerts.alert_label(alert)})
+    alert.frequency, alert.is_active = frequency, True
+    alert.save()
+    try:
+        _alerts.send_confirmation(alert)
+    except Exception:
+        return render(request, 'core/partials/alert_result.html', {'error': "We couldn't send the confirmation email. Please try again later."})
+    return render(request, 'core/partials/alert_result.html', {'ok': True, 'email': email, 'label': _alerts.alert_label(alert)})
+
+
+def alert_confirm(request, token):
+    alert = get_object_or_404(JobAlert, token=token)
+    alert.confirmed, alert.is_active = True, True
+    alert.last_sent = timezone.now()
+    alert.save(update_fields=['confirmed', 'is_active', 'last_sent'])
+    return render(request, 'core/alert_status.html', {
+        'state': 'confirmed', 'alert': alert, 'label': _alerts.alert_label(alert),
+        'manage_url': reverse('alert_manage', args=[alert.token]),
+    })
+
+
+@csrf_exempt  # one-click unsubscribe from mail clients (RFC 8058) posts without a CSRF token
+def alert_unsubscribe(request, token):
+    alert = get_object_or_404(JobAlert, token=token)
+    if request.method == 'POST':
+        alert.is_active = False
+        alert.save(update_fields=['is_active'])
+        state = 'unsubscribed'
+    else:
+        state = 'confirm_unsubscribe'
+    return render(request, 'core/alert_status.html', {
+        'state': state, 'alert': alert, 'label': _alerts.alert_label(alert),
+        'manage_url': reverse('alert_manage', args=[alert.token]),
+    })
+
+
+def alert_manage(request, token):
+    owner = get_object_or_404(JobAlert, token=token)
+    if request.method == 'POST':
+        target = JobAlert.objects.filter(email__iexact=owner.email, token=request.POST.get('remove')).first()
+        if target:
+            target.is_active = False
+            target.save(update_fields=['is_active'])
+    alerts = JobAlert.objects.filter(email__iexact=owner.email, is_active=True).order_by('-created_at')
+    return render(request, 'core/alert_manage.html', {
+        'owner': owner,
+        'alerts': [(a, _alerts.alert_label(a)) for a in alerts],
+    })
+
+
+def _company_url(name):
+    """Company page URL when the company has one (enough open jobs)."""
+    from . import companies as _co
+    slug = _co.slug_for(name or '')
+    return reverse('company_detail', args=[slug]) if slug and slug in _co.directory() else ''
+
+
+# --- Installable app (PWA) ---
+
+from django.views.decorators.cache import cache_control  # noqa: E402
+from django.templatetags.static import static as _static  # noqa: E402
+from django.http import JsonResponse  # noqa: E402
+
+
+@cache_control(max_age=86400, public=True)
+def web_manifest(request):
+    return JsonResponse({
+        'name': 'TechJobsData — Tech Jobs & Salaries',
+        'short_name': 'TechJobs',
+        'description': 'Search tech jobs with salaries, remote status and skills, updated daily.',
+        'start_url': '/?source=pwa',
+        'scope': '/',
+        'display': 'standalone',
+        'background_color': '#070b1a',
+        'theme_color': '#070b1a',
+        'icons': [
+            {'src': _static('img/icon-192.png'), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': _static('img/icon-512.png'), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': _static('img/icon-maskable-512.png'), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        ],
+        'shortcuts': [
+            {'name': 'Remote jobs', 'url': '/jobs/remote/'},
+            {'name': 'Salaries', 'url': '/salaries/'},
+            {'name': 'Resume match', 'url': '/resume-match/'},
+        ],
+    }, content_type='application/manifest+json')
+
+
+@cache_control(max_age=0, no_cache=True)
+def service_worker(request):
+    from django.template.loader import render_to_string
+    body = render_to_string('pwa/sw.js', {'offline_url': reverse('offline'), 'css': _static('css/site.css')})
+    response = HttpResponse(body, content_type='application/javascript')
+    response['Service-Worker-Allowed'] = '/'
+    return response
+
+
+def offline(request):
+    return render(request, 'pwa/offline.html')
+
+
+def pricing(request):
+    return render(request, 'core/pricing.html')

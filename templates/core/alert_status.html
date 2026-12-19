@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Job alert — TechJobsData{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+{% block alerts_band %}{% endblock %}
+{% block content %}
+<div class="mx-auto grid min-h-[60vh] max-w-xl place-items-center px-4 py-16">
+    <div class="card w-full p-8 text-center animate-fade-up">
+        {% if state == 'confirmed' %}
+            <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300"><svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div>
+            <h1 class="mt-5 font-display text-2xl font-bold text-white">Your alert is live</h1>
+            <p class="mt-2 text-slate-400">We'll email you new <strong class="text-white">{{ label }}</strong> {{ alert.frequency }}.</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-2">
+                <a href="{% url 'job_list' %}?q={{ alert.keyword|urlencode }}{% if alert.location %}&loc={{ alert.location|urlencode }}{% endif %}" class="btn-primary">See matching jobs now</a>
+                <a href="{{ manage_url }}" class="btn-ghost">Manage alerts</a>
+            </div>
+        {% elif state == 'confirm_unsubscribe' %}
+            <h1 class="font-display text-2xl font-bold text-white">Unsubscribe from this alert?</h1>
+            <p class="mt-2 text-slate-400">You'll stop getting emails for <strong class="text-white">{{ label }}</strong>.</p>
+            <form method="post" class="mt-6 flex flex-wrap justify-center gap-2">{% csrf_token %}
+                <button class="btn-primary">Yes, unsubscribe</button>
+                <a href="{{ manage_url }}" class="btn-ghost">Manage all alerts</a>
+            </form>
+        {% else %}
+            <h1 class="font-display text-2xl font-bold text-white">You're unsubscribed</h1>
+            <p class="mt-2 text-slate-400">No more emails for <strong class="text-white">{{ label }}</strong>.</p>
+            <a href="{{ manage_url }}" class="btn-ghost mt-6">Manage your other alerts</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,246 +1,234 @@
 {% extends 'base.html' %}
-{% load humanize %}
-{% load job_extras %}
+{% load humanize job_extras %}
 
 {% block title %}TechJobsData — {{ job_count|intcomma }} Tech Jobs with Salaries, Updated Daily{% endblock %}
-{% block meta_description %}Search {{ job_count|intcomma }} tech jobs from LinkedIn, RemoteOK, We Work Remotely and more — remote, hybrid and on-site, with salary ranges. Plus a REST API for developers.{% endblock %}
+{% block meta_description %}Search {{ job_count|intcomma }} tech jobs from LinkedIn, RemoteOK, We Work Remotely and more — remote, hybrid and on-site, with salary ranges, a salary explorer, company pages and resume matching.{% endblock %}
 
 {% block content %}
-    <section class="relative pt-20 pb-16 lg:pt-28 lg:pb-24 overflow-hidden">
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[500px] bg-indigo-500/20 blur-[120px] rounded-full pointer-events-none mix-blend-screen"></div>
-        <div class="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none"></div>
+{# ================= HERO ================= #}
+<section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute left-1/2 top-[-12rem] h-[36rem] w-[64rem] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-600/30 via-violet-600/20 to-cyan-400/20 blur-3xl"></div>
+    <div class="relative mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24">
+        <div class="mx-auto max-w-4xl text-center">
+            <a href="{% url 'job_list' %}" class="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-xs font-medium text-slate-300 backdrop-blur hover:border-indigo-400/40">
+                <span class="rounded-full bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300"><span class="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 align-middle"></span>Live</span>
+                {{ new_this_week|intcomma }} new jobs this week
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M9 5l7 7-7 7"/></svg>
+            </a>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-
-        <span class="inline-flex items-center py-1.5 px-3 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold mb-8 tracking-wide uppercase shadow-[0_0_10px_rgba(99,102,241,0.2)]">
-            <span class="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
-            {{ new_this_week|intcomma }} new jobs this week
-        </span>
-
-            <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white mb-6 leading-tight">
-                Find your next
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 animate-gradient">tech job</span>
+            <h1 class="animate-fade-up mt-7 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl" style="animation-delay:.05s">
+                Find your next tech job,<br class="hidden sm:block"> <span class="gradient-text">salary up front.</span>
             </h1>
-
-            <p class="mt-4 text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed px-4">
-                {{ job_count|intcomma }} live listings from LinkedIn, RemoteOK, We Work Remotely and more —
-                deduplicated, with salaries, skills and remote status pulled out for you.
+            <p class="animate-fade-up mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-400" style="animation-delay:.1s">
+                {{ job_count|intcomma }} live listings from LinkedIn, RemoteOK, We Work Remotely and more, cleaned up and deduplicated,
+                with salaries, skills and remote status pulled out for you.
             </p>
 
-            <form action="{% url 'job_list' %}" method="get"
-                  class="max-w-3xl mx-auto mb-6 px-2 sm:px-4 grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div class="relative sm:col-span-6">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                        <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                    </div>
-                    <input type="text" name="q" aria-label="Job title, skill or company"
-                           class="block w-full pl-11 rounded-xl border-white/10 bg-white/5 text-white placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 py-3.5 text-base backdrop-blur-sm transition-all hover:bg-white/10"
-                           placeholder="Job title, skill or company">
+            <form action="{% url 'job_list' %}" method="get" class="animate-fade-up ring-gradient mx-auto mt-10 max-w-3xl rounded-2xl" style="animation-delay:.15s" role="search">
+                <div class="glass grid grid-cols-1 gap-2 rounded-2xl p-2 sm:grid-cols-[1.4fr_1fr_auto]">
+                    <label class="relative block">
+                        <span class="sr-only">Job title, skill or company</span>
+                        <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" name="q" data-search-focus data-typewriter="Python developer|React|Data engineer|DevOps|Machine learning|Product designer"
+                               placeholder="Job title, skill or company" autocomplete="off"
+                               class="w-full rounded-xl border-0 bg-transparent py-4 pl-12 pr-4 text-base text-white placeholder-slate-400 focus:bg-white/[0.04] focus:outline-none focus:ring-0">
+                    </label>
+                    <label class="relative block sm:border-l sm:border-white/10">
+                        <span class="sr-only">City, country or Remote</span>
+                        <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
+                        <input type="text" name="loc" placeholder="City, country or Remote" autocomplete="off"
+                               class="w-full rounded-xl border-0 bg-transparent py-4 pl-12 pr-4 text-base text-white placeholder-slate-400 focus:bg-white/[0.04] focus:outline-none focus:ring-0">
+                    </label>
+                    <button type="submit" class="btn-primary px-7 py-4 text-base">Search jobs</button>
                 </div>
-                <div class="relative sm:col-span-4">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                        <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    </div>
-                    <input type="text" name="loc" aria-label="City, country or Remote"
-                           class="block w-full pl-11 rounded-xl border-white/10 bg-white/5 text-white placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 py-3.5 text-base backdrop-blur-sm transition-all hover:bg-white/10"
-                           placeholder="City, country or Remote">
-                </div>
-                <button type="submit"
-                        class="sm:col-span-2 px-5 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/25 transition-all whitespace-nowrap">
-                    Search
-                </button>
             </form>
 
-            <div class="flex flex-wrap justify-center gap-2 max-w-3xl mx-auto px-2 text-sm">
-                <span class="text-slate-500 py-1.5">Popular:</span>
-                <a href="{% url 'jobs_remote' %}" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 hover:bg-emerald-500/20">Remote jobs</a>
-                <a href="{% url 'jobs_skill' 'python' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">Python</a>
-                <a href="{% url 'jobs_skill' 'react' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">React</a>
-                <a href="{% url 'jobs_skill' 'aws' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">AWS</a>
-                <a href="{% url 'jobs_skill' 'machine-learning' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">Machine Learning</a>
-                <a href="{% url 'jobs_city' 'london' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">London</a>
-                <a href="{% url 'jobs_city' 'berlin' %}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white">Berlin</a>
-                <a href="{% url 'jobs_hub' %}" class="px-3 py-1.5 rounded-lg text-indigo-300 hover:text-indigo-200">More →</a>
+            <div class="animate-fade-up mt-6 flex flex-wrap items-center justify-center gap-2 text-sm" style="animation-delay:.2s">
+                <span class="text-slate-500">Popular:</span>
+                <a href="{% url 'jobs_remote' %}" class="chip border-emerald-400/30 text-emerald-300">Remote</a>
+                <a href="{% url 'jobs_skill' 'python' %}" class="chip">Python</a>
+                <a href="{% url 'jobs_skill' 'react' %}" class="chip">React</a>
+                <a href="{% url 'jobs_skill' 'aws' %}" class="chip">AWS</a>
+                <a href="{% url 'jobs_skill' 'machine-learning' %}" class="chip">Machine learning</a>
+                <a href="{% url 'jobs_city' 'london' %}" class="chip">London</a>
+                <a href="{% url 'jobs_city' 'berlin' %}" class="chip">Berlin</a>
             </div>
         </div>
-    </section>
 
-    {% if latest_jobs %}
-    <section class="pb-16">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-end justify-between mb-5">
-                <h2 class="text-2xl font-bold text-white">Fresh jobs</h2>
-                <a href="{% url 'job_list' %}" class="text-sm font-semibold text-indigo-400 hover:text-indigo-300">See all {{ job_count|intcomma }} →</a>
-            </div>
-            <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {% for job in latest_jobs %}
-                <li class="relative rounded-2xl border border-white/5 bg-white/[0.03] hover:bg-white/[0.07] hover:border-indigo-500/30 transition-all p-4 sm:p-5">
-                    <p class="font-semibold text-white leading-snug">
-                        <a href="{% url 'job_detail' job.id %}"><span class="absolute inset-0" aria-hidden="true"></span>{{ job.title|truncatechars:70 }}</a>
-                    </p>
-                    <p class="text-sm text-slate-400 mt-1">
-                        <span class="text-slate-300">{{ job.company|truncatechars:32 }}</span> &middot; {{ job.location|truncatechars:32 }}
-                    </p>
-                    <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                        {% if job.remote_type == 'Remote' %}<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Remote</span>{% elif job.remote_type == 'Hybrid' %}<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Hybrid</span>{% endif %}
-                        {% with salary_text=job|salary_compact %}{% if salary_text %}<span class="text-emerald-400 font-medium">{{ salary_text }}</span>{% endif %}{% endwith %}
-                        <span class="text-slate-500">{{ job.posted_at|freshness }}</span>
-                    </div>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </section>
-    {% endif %}
-
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {% include 'core/partials/ad_unit.html' with slot=adsense_slots.banner min_height='90' %}
+        <dl class="mx-auto mt-16 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="stat text-center" data-reveal><dt class="sr-only">Open jobs</dt><dd class="stat-value" data-count="{{ job_count }}">{{ job_count|intcomma }}</dd><p class="stat-label">open jobs</p></div>
+            <div class="stat text-center" data-reveal data-reveal-delay="80"><dt class="sr-only">New this week</dt><dd class="stat-value" data-count="{{ new_this_week }}">{{ new_this_week|intcomma }}</dd><p class="stat-label">new this week</p></div>
+            <div class="stat text-center" data-reveal data-reveal-delay="160"><dt class="sr-only">Companies</dt><dd class="stat-value" data-count="{{ company_count }}">{{ company_count|intcomma }}</dd><p class="stat-label">companies hiring</p></div>
+            <div class="stat text-center" data-reveal data-reveal-delay="240"><dt class="sr-only">Remote</dt><dd class="stat-value" data-count="{{ remote_count|default:0 }}">{{ remote_count|default:0|intcomma }}</dd><p class="stat-label">remote roles</p></div>
+        </dl>
     </div>
+</section>
 
-    {% if top_categories or top_skills %}
-    <section class="py-20 border-t border-white/5">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-12">
-                <h2 class="text-3xl font-bold text-white sm:text-4xl">Explore the Live Market</h2>
-                <p class="mt-4 text-slate-400 max-w-2xl mx-auto">
-                    {{ new_this_week|intcomma }} new listings this week from {{ company_count|intcomma }} companies —
-                    every number below links straight into the live data.
-                </p>
+{# ================= TRENDING SKILLS MARQUEE ================= #}
+{% if top_skills %}
+<section aria-label="Trending skills" class="marquee-mask overflow-hidden border-y border-white/5 py-5">
+    <div class="flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
+        {% for round in "12" %}
+        {% for skill in top_skills %}
+        <a href="{% url 'job_list' %}?q={{ skill|urlencode }}" class="chip whitespace-nowrap px-4 py-2 text-sm" {% if round == "2" %}aria-hidden="true" tabindex="-1"{% endif %}>
+            <span class="text-indigo-400">#</span>{{ skill }}
+        </a>
+        {% endfor %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{# ================= FRESH JOBS ================= #}
+{% if latest_jobs %}
+<section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+    <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
+        <div>
+            <p class="kicker">Just posted</p>
+            <h2 class="section-title mt-2">Fresh jobs</h2>
+        </div>
+        <a href="{% url 'job_list' %}" class="btn-ghost btn-sm">See all {{ job_count|intcomma }} jobs →</a>
+    </div>
+    <div class="grid gap-3 md:grid-cols-2">
+        {% for job in latest_jobs %}
+        <div data-reveal data-reveal-delay="{% widthratio forloop.counter0 1 60 %}">{% include 'core/partials/job_card.html' %}</div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<div class="mx-auto max-w-5xl px-4">
+    {% include 'core/partials/ad_unit.html' with slot=adsense_slots.banner min_height='90' %}
+</div>
+
+{# ================= TOOLS BENTO ================= #}
+<section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+    <div class="mx-auto mb-12 max-w-2xl text-center" data-reveal>
+        <p class="kicker">More than a job board</p>
+        <h2 class="section-title mt-2">Tools that give you an edge</h2>
+        <p class="mt-4 text-slate-400">Know what you're worth, see who's hiring, and let us find the roles that fit your experience.</p>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-3">
+        {# Salary explorer #}
+        <a href="{% url 'salaries' %}" class="card card-hover spotlight group relative overflow-hidden p-7 lg:col-span-2" data-reveal>
+            <div class="flex items-start justify-between gap-6">
+                <div>
+                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>
+                    <h3 class="mt-5 text-2xl font-bold text-white">Salary explorer</h3>
+                    <p class="mt-2 max-w-md text-slate-400">Real pay ranges from published listings, by skill, city and seniority. Find out what you should be earning.</p>
+                </div>
+                <span class="hidden text-sm font-semibold text-indigo-300 transition group-hover:translate-x-1 sm:block">Explore →</span>
             </div>
+            {% if salary_teaser %}
+            <div class="mt-7 space-y-3">
+                {% for row in salary_teaser %}
+                <div class="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-sm">
+                    <span class="truncate text-slate-300">{{ row.label }}</span>
+                    <div class="bar-track"><div class="bar-fill" style="width:{{ row.pct }}%"></div></div>
+                    <span class="text-right font-semibold tabular-nums text-white">${{ row.median|intcomma }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="mt-4 text-xs text-slate-500">Median published salary (USD), current listings</p>
+            {% endif %}
+        </a>
 
-            {% if top_categories %}
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-                {% for cat in top_categories %}
-                <a href="{% url 'job_list' %}?category={{ cat.category|urlencode }}"
-                   class="group p-5 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-indigo-500/30 transition-all hover:-translate-y-0.5">
-                    <p class="text-base font-bold text-white group-hover:text-indigo-300 transition-colors">{{ cat.category }}</p>
-                    <p class="text-sm text-slate-500 mt-1">{{ cat.n|intcomma }} open role{{ cat.n|pluralize }}</p>
-                </a>
+        {# Resume match #}
+        <a href="{% url 'resume_match' %}" class="card card-hover spotlight group relative overflow-hidden p-7" data-reveal data-reveal-delay="80">
+            <div class="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-500/25 blur-3xl"></div>
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-violet-400/15 text-violet-300"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></span>
+            <h3 class="mt-5 text-2xl font-bold text-white">Resume match</h3>
+            <p class="mt-2 text-slate-400">Paste your CV and get open jobs ranked by how well they fit your skills. Private: nothing is stored.</p>
+            <div class="mt-6 space-y-2">
+                {% for pct, w in match_demo %}
+                <div class="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
+                    <span class="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-xs font-bold text-white">{{ pct }}%</span>
+                    <span class="h-2 rounded-full bg-white/10" style="width:{{ w }}%"></span>
+                </div>
+                {% endfor %}
+            </div>
+            <span class="mt-6 inline-block text-sm font-semibold text-indigo-300 transition group-hover:translate-x-1">Match my resume →</span>
+        </a>
+
+        {# Companies #}
+        <a href="{% url 'companies' %}" class="card card-hover spotlight group p-7" data-reveal>
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-sky-400/15 text-sky-300"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></span>
+            <h3 class="mt-5 text-2xl font-bold text-white">Who's hiring</h3>
+            <p class="mt-2 text-slate-400">{{ company_count|intcomma }} companies, each with open roles, salaries and the skills they ask for.</p>
+            {% if top_companies %}
+            <div class="mt-6 flex flex-wrap gap-2">
+                {% for slug, name, n in top_companies %}
+                <span class="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs text-slate-300">
+                    <span class="grid h-5 w-5 place-items-center rounded text-[9px] font-bold {{ name|avatar_class }}">{{ name|company_initials }}</span>{{ name|truncatechars:18 }}
+                </span>
                 {% endfor %}
             </div>
             {% endif %}
+        </a>
 
-            {% if top_skills %}
-            <div class="flex flex-wrap justify-center items-center gap-2 mb-10">
-                <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider mr-1">Trending skills:</span>
-                {% for skill in top_skills %}
-                <a href="{% url 'job_list' %}?q={{ skill|urlencode }}"
-                   class="inline-flex items-center rounded-full bg-indigo-500/10 px-3.5 py-1.5 text-sm font-medium text-indigo-300 border border-indigo-500/20 hover:bg-indigo-500/25 hover:text-indigo-200 transition-colors">
-                    {{ skill }}
-                </a>
-                {% endfor %}
-            </div>
-            {% endif %}
+        {# Remote #}
+        <a href="{% url 'jobs_remote' %}" class="card card-hover spotlight group p-7" data-reveal data-reveal-delay="80">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+            <h3 class="mt-5 text-2xl font-bold text-white">Work from anywhere</h3>
+            <p class="mt-2 text-slate-400">{{ remote_count|default:0|intcomma }} fully remote roles, filterable by skill.</p>
+            <span class="mt-6 inline-block text-sm font-semibold text-indigo-300 transition group-hover:translate-x-1">Browse remote jobs →</span>
+        </a>
 
-            <div class="text-center">
-                <a href="{% url 'insights' %}"
-                   class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
-                    See full market insights — salaries, demand and trends
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
-                </a>
-            </div>
-        </div>
-    </section>
-    {% endif %}
+        {# Insights #}
+        <a href="{% url 'insights' %}" class="card card-hover spotlight group p-7" data-reveal data-reveal-delay="160">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-400/15 text-amber-300"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
+            <h3 class="mt-5 text-2xl font-bold text-white">Market insights</h3>
+            <p class="mt-2 text-slate-400">Which skills are in demand, who's hiring fastest and where the jobs are.</p>
+            <span class="mt-6 inline-block text-sm font-semibold text-indigo-300 transition group-hover:translate-x-1">See the trends →</span>
+        </a>
+    </div>
+</section>
 
+{# ================= CATEGORIES ================= #}
+{% if top_categories %}
+<section class="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+    <div class="mb-8" data-reveal>
+        <p class="kicker">Browse by field</p>
+        <h2 class="section-title mt-2">Explore the market</h2>
+    </div>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {% for cat in top_categories %}
+        <a href="{% url 'job_list' %}?category={{ cat.category|urlencode }}" class="card card-hover spotlight group p-5" data-reveal data-reveal-delay="{% widthratio forloop.counter0 1 50 %}">
+            <p class="font-semibold text-white">{{ cat.category }}</p>
+            <p class="mt-1 text-sm text-slate-400"><span class="tabular-nums text-slate-300">{{ cat.n|intcomma }}</span> open roles</p>
+            <span class="mt-4 inline-block text-xs font-semibold text-indigo-300 opacity-0 transition group-hover:opacity-100">View jobs →</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 
-    <section class="py-20 border-t border-white/5">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <p class="text-xs font-semibold uppercase tracking-widest text-indigo-400 mb-3">For developers</p>
-            <h2 class="text-3xl font-bold text-white sm:text-4xl mb-4">The same data, as a REST API</h2>
-            <p class="text-slate-400 max-w-2xl mx-auto mb-8">Stop parsing HTML. Get structured, deduplicated tech job listings with one call — salaries normalised to USD, skills and seniority extracted.</p>
-            <div class="flex flex-col sm:flex-row justify-center gap-4 px-4">
-                {% if user.is_authenticated %}
-                    <a href="{% url 'dashboard' %}" class="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-500 shadow-lg shadow-indigo-500/25 transition-all">Go to Dashboard</a>
-                {% else %}
-                    <a href="{% url 'register' %}" class="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-500 shadow-lg shadow-indigo-500/25 transition-all">Get API Key Free</a>
-                {% endif %}
-                <a href="{% url 'developer_guide' %}" class="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">Read Documentation</a>
-            </div>
-            <div class="mt-16 mx-auto max-w-4xl px-2 sm:px-0">
-                <div class="bg-slate-900/80 border border-white/10 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md relative group">
-                    <div class="absolute inset-0 bg-gradient-to-tr from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-
-                    <div class="flex items-center px-4 py-3 bg-white/5 border-b border-white/5">
-                        <div class="flex space-x-2">
-                            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
-                            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
-                            <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
-                        </div>
-                        <div class="mx-auto text-xs text-slate-500 font-mono hidden sm:block">bash — 80x24</div>
-                    </div>
-                    <div class="p-4 sm:p-6 text-left overflow-x-auto custom-scrollbar">
-<pre class="font-mono text-xs sm:text-sm leading-6 text-slate-300">
-<span class="text-purple-400">$</span> curl -X GET "https://api.techjobsdata.com/v1/jobs/?search=Python" \
-  -H "Authorization: Api-Key <span class="text-yellow-200">YOUR_KEY_HERE</span>"
-
-<span class="text-slate-500"># Response:</span>
-<span class="text-green-300">{</span>
-  <span class="text-indigo-300">"count"</span>: <span class="text-cyan-300">1250</span>,
-  <span class="text-indigo-300">"results"</span>: [
-    <span class="text-yellow-200">{</span>
-      <span class="text-indigo-300">"title"</span>: <span class="text-emerald-300">"Senior Python Engineer"</span>,
-      <span class="text-indigo-300">"company"</span>: <span class="text-emerald-300">"Spotify"</span>,
-      <span class="text-indigo-300">"salary"</span>: <span class="text-emerald-300">"$140k - $180k"</span>
-    <span class="text-yellow-200">}</span>,
-    <span class="text-slate-500">...</span>
-  ]
-<span class="text-green-300">}</span>
-</pre>
-                    </div>
-                </div>
+{# ================= DEVELOPERS ================= #}
+<section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+    <div class="card grid items-center gap-10 overflow-hidden p-7 sm:p-10 lg:grid-cols-2" data-reveal>
+        <div>
+            <p class="kicker">For developers</p>
+            <h2 class="section-title mt-2">The same data, as a REST API</h2>
+            <p class="mt-4 text-slate-400">Structured, deduplicated tech job listings with one call: salaries normalised to USD, skills and seniority extracted, full-text search and filters.</p>
+            <ul class="mt-6 space-y-2 text-sm text-slate-300">
+                <li class="flex gap-2"><span class="text-emerald-400">✓</span> LinkedIn, RemoteOK, WWR and more in one schema</li>
+                <li class="flex gap-2"><span class="text-emerald-400">✓</span> Updated twice a day, stale listings removed</li>
+                <li class="flex gap-2"><span class="text-emerald-400">✓</span> Free tier, API-key auth, OpenAPI docs</li>
+            </ul>
+            <div class="mt-8 flex flex-wrap gap-3">
+                {% if user.is_authenticated %}<a href="{% url 'dashboard' %}" class="btn-primary">Go to dashboard</a>{% else %}<a href="{% url 'register' %}" class="btn-primary">Get a free API key</a>{% endif %}
+                <a href="{% url 'developer_guide' %}" class="btn-ghost">Read the docs</a>
             </div>
         </div>
-    </section>
-
-    <section class="py-20 lg:py-32 border-t border-white/5 bg-white/[0.02]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl font-bold text-white sm:text-4xl">Built for Developers</h2>
-                <p class="mt-4 text-slate-400">Everything you need to build the next big job board.</p>
+        <div class="keep-dark overflow-hidden rounded-2xl border border-white/10 bg-[#0b1124] shadow-2xl">
+            <div class="flex items-center gap-2 border-b border-white/5 bg-white/[0.03] px-4 py-3">
+                <span class="h-3 w-3 rounded-full bg-rose-400/80"></span><span class="h-3 w-3 rounded-full bg-amber-400/80"></span><span class="h-3 w-3 rounded-full bg-emerald-400/80"></span>
+                <span class="ml-auto font-mono text-[11px] text-slate-500">GET /api/v1/jobs/</span>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-                <div class="group p-8 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-indigo-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10">
-                    <div class="w-14 h-14 bg-indigo-500/20 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                        <svg class="w-7 h-7 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Live Scraping</h3>
-                    <p class="text-slate-400 leading-relaxed">Our engines scrape data in real-time if the cache is
-                        empty. You never get stale data.</p>
-                </div>
-
-                <div class="group p-8 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-cyan-500/10">
-                    <div class="w-14 h-14 bg-cyan-500/20 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                        <svg class="w-7 h-7 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Unified Schema</h3>
-                    <p class="text-slate-400 leading-relaxed">LinkedIn, WWR, and RemoteOK data all normalized into one
-                        standard JSON format.</p>
-                </div>
-
-                <div class="group p-8 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-purple-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10">
-                    <div class="w-14 h-14 bg-purple-500/20 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                        <svg class="w-7 h-7 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Enterprise Security</h3>
-                    <p class="text-slate-400 leading-relaxed">API Key authentication, rate limiting, and IP whitelisting
-                        included out of the box.</p>
-                </div>
-
+            <div class="overflow-x-auto p-5">
+{% include 'core/partials/api_snippet.html' %}
             </div>
         </div>
-    </section>
+    </div>
+</section>
 {% endblock %}

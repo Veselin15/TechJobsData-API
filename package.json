@@ -1,0 +1,12 @@
+{
+  "name": "techjobsdata-assets",
+  "private": true,
+  "description": "Builds core/static/css/site.css (commit the output; the server needs no Node).",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i assets/site.src.css -o core/static/css/site.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i assets/site.src.css -o core/static/css/site.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

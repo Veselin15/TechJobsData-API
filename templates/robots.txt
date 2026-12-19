@@ -12,5 +12,7 @@ Disallow: /password-reset
 Disallow: /toggle-save/
 Disallow: /subscribe/
 Disallow: /jobs/suggest/
+Disallow: /alerts/
+Disallow: /offline/
 
 Sitemap: https://www.techjobsdata.com/sitemap.xml

@@ -64,3 +64,46 @@ def social_login_status(request):
     except Exception:
         pass
     return {'google_login_available': google_available}
+
+_NAV = [
+    ('/jobs/', 'Jobs', ('/jobs/', '/job/')),
+    ('/jobs/remote/', 'Remote', ('/jobs/remote/',)),
+    ('/salaries/', 'Salaries', ('/salaries/',)),
+    ('/companies/', 'Companies', ('/companies/', '/company/')),
+    ('/resume-match/', 'Resume match', ('/resume-match/',)),
+    ('/insights/', 'Insights', ('/insights/',)),
+]
+
+
+def site_chrome(request):
+    """Navigation links with the active one marked, and the asset version
+    used to bust browser caches when site.css / site.js change."""
+    path = request.path
+    active = None
+    for href, _, prefixes in _NAV:
+        if any(path.startswith(p) for p in prefixes):
+            # the longest matching prefix wins (/jobs/remote/ over /jobs/)
+            if active is None or len(href) > len(active):
+                active = href
+    return {
+        'nav_links': [(href, label, href == active) for href, label, _ in _NAV],
+        'asset_version': _asset_version(),
+    }
+
+
+def _asset_version():
+    global _ASSET_VERSION
+    if _ASSET_VERSION is None:
+        import os
+        base = os.path.join(django_settings.BASE_DIR, 'core', 'static')
+        stamps = []
+        for rel in ('css/site.css', 'js/site.js'):
+            try:
+                stamps.append(int(os.path.getmtime(os.path.join(base, rel))))
+            except OSError:
+                pass
+        _ASSET_VERSION = str(max(stamps)) if stamps else '1'
+    return _ASSET_VERSION
+
+
+_ASSET_VERSION = None

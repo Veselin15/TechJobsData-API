@@ -1,14 +1,18 @@
 from django.contrib import admin
 from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from django.contrib.sitemaps.views import sitemap
-from jobs.sitemaps import GuideSitemap, JobSitemap, LandingSitemap, StaticPagesSitemap
+from django.contrib.sitemaps.views import index as sitemap_index, sitemap
+from django.views.decorators.cache import cache_page
+from jobs.sitemaps import (CompanySitemap, GuideSitemap, JobSitemap, LandingSitemap,
+                           SalarySitemap, StaticPagesSitemap)
 from django.views.generic import TemplateView
 
 sitemaps = {
     'static': StaticPagesSitemap,
     'guides': GuideSitemap,
     'landing': LandingSitemap,
+    'salaries': SalarySitemap,
+    'companies': CompanySitemap,
     'jobs': JobSitemap,
 }
 
@@ -33,7 +37,12 @@ urlpatterns = [
     # 5. Documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
+    # Sitemap index pointing at one file per section (jobs paginate at 10k
+    # URLs), each cached for an hour so crawlers don't rebuild it per hit.
+    path('sitemap.xml', cache_page(3600)(sitemap_index),
+         {'sitemaps': sitemaps, 'sitemap_url_name': 'sitemap_section'}),
+    path('sitemap-<section>.xml', cache_page(3600)(sitemap), {'sitemaps': sitemaps},
+         name='sitemap_section'),
     path('robots.txt', TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
     path('ads.txt', TemplateView.as_view(template_name="ads.txt", content_type="text/plain")),
 

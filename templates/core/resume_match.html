@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Resume Match — Find Tech Jobs That Fit Your CV, Free | TechJobsData{% endblock %}
+{% block canonical %}https://www.techjobsdata.com{% url 'resume_match' %}{% endblock %}
+{% block meta_description %}Paste your resume and instantly see which open tech jobs match your skills, ranked by fit, with the skills you're missing for each. Free and private: your CV is never stored.{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute left-1/2 top-[-12rem] h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-gradient-to-tr from-violet-600/25 via-indigo-500/20 to-cyan-400/15 blur-3xl"></div>
+    <div class="relative mx-auto max-w-7xl px-4 pb-8 pt-14 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+            <p class="kicker animate-fade-up">Resume match</p>
+            <h1 class="animate-fade-up mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-6xl">Jobs that fit <span class="gradient-text">your experience</span></h1>
+            <p class="animate-fade-up mt-5 text-lg text-slate-400">Paste your CV. We pick out your skills and seniority, then rank thousands of live jobs by how well they match. Your text is processed once and never stored.</p>
+        </div>
+    </div>
+</section>
+
+<div class="mx-auto grid max-w-7xl gap-8 px-4 pb-10 sm:px-6 lg:grid-cols-[26rem_1fr] lg:px-8">
+    <form method="post" hx-post="{% url 'resume_match' %}" hx-target="#resume-results" hx-swap="innerHTML" hx-indicator="#resume-spinner"
+          class="card h-fit p-5 lg:sticky lg:top-24" id="resume-form">
+        {% csrf_token %}
+        <label for="resume" class="text-sm font-semibold text-white">Your resume or LinkedIn summary</label>
+        <textarea id="resume" name="resume" rows="12" required minlength="40" maxlength="20000"
+                  placeholder="Paste the text of your CV here: experience, skills, tools you've used…"
+                  class="field mt-2 min-h-[14rem] resize-y font-mono text-xs leading-5">{{ text }}</textarea>
+        <div class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+            <label class="btn-ghost btn-sm cursor-pointer">
+                <input type="file" accept=".txt,.md,text/plain" class="sr-only" data-resume-file>
+                Load a .txt file
+            </label>
+            <span>PDF? Open it, select all, copy, paste.</span>
+        </div>
+        <div class="mt-4 grid grid-cols-[1fr_auto] items-center gap-3">
+            <input type="text" name="location" value="{{ location|default:'' }}" placeholder="Preferred city (optional)" class="field" aria-label="Preferred city">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-300"><input type="checkbox" name="remote" value="1" {% if remote_only %}checked{% endif %} class="h-4 w-4 rounded border-white/20 bg-white/10 text-indigo-500 focus:ring-indigo-500"> Remote</label>
+        </div>
+        <button type="submit" class="btn-primary mt-5 w-full py-3">
+            <svg id="resume-spinner" class="htmx-indicator h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            Find my matches
+        </button>
+        <p class="mt-3 flex items-center gap-1.5 text-xs text-slate-500"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Private: nothing you paste is saved.</p>
+    </form>
+
+    <section id="resume-results" aria-live="polite">
+        {% if profile %}
+            {% include 'core/partials/resume_results.html' %}
+        {% else %}
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div class="card p-6" data-reveal><span class="font-display text-3xl font-extrabold gradient-text">1</span><h2 class="mt-3 font-semibold text-white">Paste your CV</h2><p class="mt-1 text-sm text-slate-400">Plain text works best. Any language section headings are fine.</p></div>
+            <div class="card p-6" data-reveal data-reveal-delay="80"><span class="font-display text-3xl font-extrabold gradient-text">2</span><h2 class="mt-3 font-semibold text-white">We read your skills</h2><p class="mt-1 text-sm text-slate-400">Matched against the 300+ skills that appear in real listings, plus your seniority.</p></div>
+            <div class="card p-6" data-reveal data-reveal-delay="160"><span class="font-display text-3xl font-extrabold gradient-text">3</span><h2 class="mt-3 font-semibold text-white">Get ranked jobs</h2><p class="mt-1 text-sm text-slate-400">Each with a match score and the skills you'd still need to pick up.</p></div>
+        </div>
+        <div class="card mt-4 grid place-items-center p-12 text-center">
+            <div class="grid h-16 w-16 place-items-center rounded-2xl bg-violet-500/15 text-violet-300 animate-float"><svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
+            <p class="mt-4 text-white">Your matches will appear here</p>
+            <p class="mt-1 text-sm text-slate-500">Usually in under a second.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+<svg width="0" height="0" class="absolute" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+{% endblock %}

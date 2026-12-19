@@ -2,7 +2,7 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
 from core.guides import GUIDES
-from core import landing
+from core import companies, landing, salaries
 from .models import Job
 
 
@@ -12,8 +12,8 @@ class StaticPagesSitemap(Sitemap):
     protocol = 'https'
 
     def items(self):
-        return ['index', 'job_list', 'insights', 'developer_guide',
-                'guide_list', 'about', 'contact', 'privacy', 'terms']
+        return ['index', 'job_list', 'insights', 'developer_guide', 'resume_match',
+                'pricing', 'guide_list', 'about', 'contact', 'privacy', 'terms']
 
     def location(self, item):
         return reverse(item)
@@ -35,6 +35,7 @@ class GuideSitemap(Sitemap):
 
 
 class JobSitemap(Sitemap):
+    limit = 10000
     changefreq = "daily"
     priority = 0.8
     protocol = 'https'
@@ -50,6 +51,7 @@ class JobSitemap(Sitemap):
             .exclude(description='')
             .filter(quality_score__gte=35)
             .order_by('-posted_at')
+            .only('id', 'posted_at')  # never load descriptions just to list URLs
         )
 
     def lastmod(self, obj):
@@ -82,3 +84,34 @@ class LandingSitemap(Sitemap):
         if city:
             return reverse('jobs_city', args=[city])
         return reverse('jobs_remote')
+
+
+class CompanySitemap(Sitemap):
+    changefreq = "daily"
+    priority = 0.7
+    protocol = 'https'
+
+    def items(self):
+        return ['index'] + list(companies.directory().keys())
+
+    def location(self, item):
+        return reverse('companies') if item == 'index' else reverse('company_detail', args=[item])
+
+
+class SalarySitemap(Sitemap):
+    changefreq = "weekly"
+    priority = 0.8
+    protocol = 'https'
+
+    def items(self):
+        return ['hub'] + salaries.live_pages()
+
+    def location(self, item):
+        if item == 'hub':
+            return reverse('salaries')
+        skill, city = item
+        if skill and city:
+            return reverse('salary_skill_city', args=[skill, city])
+        if skill:
+            return reverse('salary_skill', args=[skill])
+        return reverse('salary_city', args=[city])

@@ -111,6 +111,7 @@ TEMPLATES = [
                 'core.context_processors.social_login_status',
                 'core.context_processors.adsense_context',
                 'core.context_processors.analytics_context',
+                'core.context_processors.site_chrome',
             ],
         },
     },
@@ -215,6 +216,22 @@ SPECTACULAR_SETTINGS = {
     ),
     'VERSION': '2.0.0',
 }
+# Shared cache (web workers, Celery and management commands all see the
+# same entries, so warm_caches actually warms what visitors hit).
+_REDIS_CACHE_URL = os.environ.get('REDIS_CACHE_URL') or (
+    os.environ.get('CELERY_BROKER_URL', '').rsplit('/', 1)[0] + '/1'
+    if os.environ.get('CELERY_BROKER_URL', '').startswith('redis://') else ''
+)
+if _REDIS_CACHE_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _REDIS_CACHE_URL,
+            'KEY_PREFIX': 'tjd',
+            'TIMEOUT': 60 * 60,
+        }
+    }
+
 CELERY_BEAT_SCHEDULE = {
     # Run the BIG scraper at 8:00 AM
     'bulk-scrape-morning': {
@@ -226,6 +243,18 @@ CELERY_BEAT_SCHEDULE = {
     'bulk-scrape-evening': {
         'task': 'jobs.tasks.run_bulk_scrape',  # <--- Points to the new loop task
         'schedule': crontab(hour=18, minute=0),
+    },
+
+    # Email job alert digests (daily/weekly), after the morning scrape
+    'send-job-alerts': {
+        'task': 'core.tasks.send_job_alerts',
+        'schedule': crontab(hour=10, minute=0),
+    },
+
+    # Rebuild salary / company / landing caches after each scrape and midday
+    'warm-caches': {
+        'task': 'core.tasks.warm_caches',
+        'schedule': crontab(hour='9,15,19,23', minute=30),
     },
 
     # Keep the janitor
@@ -241,10 +270,20 @@ STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', 'whsec_...')
 
 STRIPE_PRICE_ID_PRO = os.environ.get('STRIPE_PRICE_ID_PRO', 'price_YOUR_10_DOLLAR_ID')
 STRIPE_PRICE_ID_BUSINESS = os.environ.get('STRIPE_PRICE_ID_BUSINESS', 'price_YOUR_49_DOLLAR_ID')
-# --- EMAIL CONFIGURATION (Dev Mode) ---
-# This prints emails to the console/logs. Change to 'smtp' for production.
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'TechJobsData <noreply@techjobsdata.com>'
+# --- EMAIL ---
+# SMTP when EMAIL_HOST is set in .env (job alerts, password resets);
+# otherwise emails are only printed to the log.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes')
+    EMAIL_TIMEOUT = 20
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'TechJobsData <alerts@techjobsdata.com>')
 
 SITE_ID = 1
 

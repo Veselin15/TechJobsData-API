@@ -108,7 +108,7 @@
                     <div class="min-w-0">
                         <h1 class="text-2xl sm:text-3xl font-bold text-white mb-3">{{ job.title }}</h1>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-slate-400">
-                            {% if company_count > 1 %}<a href="{{ company_search_url }}" class="text-indigo-400 font-semibold hover:text-indigo-300" title="All {{ company_count }} jobs at {{ job.company }}">{{ job.company }}</a>{% else %}<span class="text-indigo-400 font-semibold">{{ job.company }}</span>{% endif %}
+                            {% if company_url %}<a href="{{ company_url }}" class="text-indigo-400 font-semibold hover:text-indigo-300" title="{{ job.company }}: company profile and all {{ company_count }} jobs">{{ job.company }}</a>{% elif company_count > 1 %}<a href="{{ company_search_url }}" class="text-indigo-400 font-semibold hover:text-indigo-300" title="All {{ company_count }} jobs at {{ job.company }}">{{ job.company }}</a>{% else %}<span class="text-indigo-400 font-semibold">{{ job.company }}</span>{% endif %}
                             <span class="text-slate-600">&middot;</span>
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -133,40 +133,46 @@
 
             <div class="flex flex-wrap items-center gap-3 mb-8">
                 <a href="{{ job.url }}" target="_blank" rel="noopener nofollow"
-                   class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all">
+                   class="btn-primary px-6 py-3">
                     Apply on {{ job.source }} ↗
                 </a>
                 {% if company_count > 1 %}
-                <a href="{{ company_search_url }}" class="px-5 py-3 border border-white/10 text-slate-300 hover:bg-white/5 rounded-xl text-sm transition-all">
+                <a href="{{ company_url|default:company_search_url }}" class="btn-ghost px-5 py-3">
                     {{ company_count }} jobs at {{ job.company|truncatechars:28 }}
                 </a>
                 {% endif %}
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Posted</p>
                     <p class="text-sm text-white font-medium">
                         {{ job.posted_at|date:"M d, Y"|default:"N/A" }}
                         {% with fresh=job.posted_at|freshness %}{% if fresh %}<span class="text-slate-500">({{ fresh }})</span>{% endif %}{% endwith %}
                     </p>
                 </div>
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+{% if job.seniority and job.seniority != "Not Specified" and job.seniority != "Unknown" %}
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Seniority</p>
                     <p class="text-sm text-white font-medium">{{ job.seniority|default:"Not Specified" }}</p>
                 </div>
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+                {% endif %}
+{% if job.remote_type and job.remote_type != "Not Specified" and job.remote_type != "Unknown" %}
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Work Model</p>
                     <p class="text-sm font-medium
                         {% if job.remote_type == 'Remote' %}text-emerald-400{% elif job.remote_type == 'Hybrid' %}text-amber-300{% else %}text-white{% endif %}">
                         {{ job.remote_type|default:"Not Specified" }}
                     </p>
                 </div>
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+                {% endif %}
+{% if job.employment_type and job.employment_type != "Not Specified" and job.employment_type != "Unknown" %}
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Type</p>
                     <p class="text-sm text-white font-medium">{{ job.employment_type|default:"Not Specified" }}</p>
                 </div>
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+                {% endif %}
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Category</p>
                     <p class="text-sm text-white font-medium">
                         {% if job.category and job.category != 'Other' %}
@@ -177,7 +183,7 @@
                         {% endif %}
                     </p>
                 </div>
-                <div class="bg-white/5 border border-white/5 rounded-xl p-3">
+                <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Salary</p>
                     <p class="text-sm font-medium {% if job.salary_min or job.salary_max %}text-emerald-400{% else %}text-slate-500{% endif %}">
                         {{ job|salary_compact|default:"Not specified" }}

@@ -14,7 +14,7 @@
 <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 lg:py-12">
 
     <div class="mb-8 text-center max-w-3xl mx-auto">
-        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4 animate-fade-up">
             {% if category %}Browse {{ category }} Jobs{% else %}Browse Tech Jobs{% endif %}
         </h1>
         <p class="text-slate-400 leading-relaxed">
@@ -25,9 +25,9 @@
     </div>
 
     <div class="mb-10 relative group z-20">
-        <div class="absolute -inset-1 bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 rounded-2xl blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"></div>
+        <div class="pointer-events-none absolute -inset-1 bg-gradient-to-r from-indigo-500/25 via-violet-500/20 to-cyan-400/20 rounded-3xl blur-xl opacity-60 group-hover:opacity-90 transition duration-700"></div>
 
-        <div class="relative bg-slate-900/80 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-xl shadow-2xl">
+        <div class="glass relative rounded-2xl p-4 sm:p-6">
             <form id="search-form"
                   hx-get="{% url 'job_list' %}"
                   hx-target="#job-results-area"
@@ -47,7 +47,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
                         </div>
-                        <input type="text" name="q" value="{{ query }}" id="search-q"
+                        <input type="text" name="q" value="{{ query }}" id="search-q" data-search-focus
                                autocomplete="off" spellcheck="false"
                                hx-get="{% url 'job_suggest' %}"
                                hx-trigger="input changed delay:200ms"
@@ -77,7 +77,7 @@
                     </div>
 
                     <div class="md:col-span-2">
-                        <button type="submit" class="w-full h-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all transform active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20">
+                        <button type="submit" class="btn-primary w-full h-full py-3.5">
                             <svg id="search-spinner" class="htmx-indicator w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>

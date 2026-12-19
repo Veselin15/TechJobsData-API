@@ -1,0 +1,9 @@
+{% load job_extras %}{{ total }} new jobs on TechJobsData
+{% for s in sections %}
+== {{ s.label }} ({{ s.total }} new) ==
+{% for job in s.jobs %}- {{ job.title }} at {{ job.company }} ({{ job.location }}){% with sal=job|salary_compact %}{% if sal %} {{ sal }}{% endif %}{% endwith %}
+  {{ site }}/job/{{ job.id }}/
+{% endfor %}All matches: {{ s.more_url }}
+Unsubscribe from this alert: {{ s.unsubscribe_url }}
+{% endfor %}
+Manage your alerts: {{ manage_url }}
