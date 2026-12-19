@@ -13,4 +13,4 @@ Disallow: /toggle-save/
 Disallow: /subscribe/
 Disallow: /jobs/suggest/
 
-Sitemap: https://techjobsdata.com/sitemap.xml
+Sitemap: https://www.techjobsdata.com/sitemap.xml
