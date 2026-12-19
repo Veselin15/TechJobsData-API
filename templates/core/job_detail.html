@@ -108,11 +108,11 @@
                     <div class="min-w-0">
                         <h1 class="text-2xl sm:text-3xl font-bold text-white mb-3">{{ job.title }}</h1>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-slate-400">
-                            <span class="text-indigo-400 font-semibold">{{ job.company }}</span>
+                            {% if company_count > 1 %}<a href="{{ company_search_url }}" class="text-indigo-400 font-semibold hover:text-indigo-300" title="All {{ company_count }} jobs at {{ job.company }}">{{ job.company }}</a>{% else %}<span class="text-indigo-400 font-semibold">{{ job.company }}</span>{% endif %}
                             <span class="text-slate-600">&middot;</span>
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                {{ job.location }}
+                                {% if city_url %}<a href="{{ city_url }}" class="hover:text-indigo-300 underline decoration-dotted underline-offset-4">{{ job.location }}</a>{% else %}{{ job.location }}{% endif %}
                             </span>
                             {% if job.posted_at|is_new %}
                                 <span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-300 border border-emerald-500/30">New</span>
@@ -129,6 +129,18 @@
                     {% else %}bg-white/5 text-slate-300 border-white/10{% endif %}">
                     {{ job.source }}
                 </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 mb-8">
+                <a href="{{ job.url }}" target="_blank" rel="noopener nofollow"
+                   class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all">
+                    Apply on {{ job.source }} ↗
+                </a>
+                {% if company_count > 1 %}
+                <a href="{{ company_search_url }}" class="px-5 py-3 border border-white/10 text-slate-300 hover:bg-white/5 rounded-xl text-sm transition-all">
+                    {{ company_count }} jobs at {{ job.company|truncatechars:28 }}
+                </a>
+                {% endif %}
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
@@ -181,9 +193,13 @@
                 <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Skills</h2>
                 <div class="flex flex-wrap gap-2">
                     {% for skill in job.skills %}
-                        <span class="inline-flex items-center rounded-full bg-indigo-500/10 px-3 py-1.5 text-sm font-medium text-indigo-300 border border-indigo-500/20">
-                            {{ skill }}
-                        </span>
+                        {% with surl=skill_urls|get_item:skill %}
+                        {% if surl %}
+                        <a href="{{ surl }}" class="inline-flex items-center rounded-full bg-indigo-500/10 px-3 py-1.5 text-sm font-medium text-indigo-300 border border-indigo-500/20 hover:bg-indigo-500/20 hover:text-white transition-colors" title="Browse {{ skill }} jobs">{{ skill }}</a>
+                        {% else %}
+                        <span class="inline-flex items-center rounded-full bg-indigo-500/10 px-3 py-1.5 text-sm font-medium text-indigo-300 border border-indigo-500/20">{{ skill }}</span>
+                        {% endif %}
+                        {% endwith %}
                     {% endfor %}
                 </div>
             </div>
@@ -192,14 +208,14 @@
             {% if job.description %}
             <div class="mb-8">
                 <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Description</h2>
-                <div class="prose prose-invert prose-slate max-w-none text-slate-300 leading-relaxed">
-                    {{ job.description|linebreaks }}
+                <div class="max-w-none text-slate-300 leading-relaxed text-[15px]">
+                    {{ job.description|format_description }}
                 </div>
             </div>
             {% endif %}
 
             <div class="flex flex-wrap gap-4 pt-6 border-t border-white/5">
-                <a href="{{ job.url }}" target="_blank" rel="noopener"
+                <a href="{{ job.url }}" target="_blank" rel="noopener nofollow"
                    class="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-all transform hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-indigo-500/20">
                     Apply Now
                 </a>
@@ -244,5 +260,23 @@
             </div>
         </div>
         {% endif %}
+
+        {% if explore_links %}
+        <div class="mt-12">
+            <h2 class="text-xl font-bold text-white mb-4">Explore similar searches</h2>
+            <div class="flex flex-wrap gap-2">
+                {% for label, url in explore_links %}
+                <a href="{{ url }}" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-slate-300 hover:bg-white/10 hover:text-white">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
+
+    {# Mobile: keep the apply action in reach while reading a long description #}
+    <div class="sm:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-slate-950/90 backdrop-blur border-t border-white/10">
+        <a href="{{ job.url }}" target="_blank" rel="noopener nofollow"
+           class="block w-full text-center py-3 bg-indigo-600 text-white font-bold rounded-xl">Apply on {{ job.source }} ↗</a>
+    </div>
+    <div class="sm:hidden h-20"></div>
 {% endblock %}

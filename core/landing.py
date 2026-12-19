@@ -243,3 +243,43 @@ def page_counts():
 def live_pages():
     """(skill, city, remote, count) for every page that clears MIN_JOBS."""
     return [(s, c, r, n) for (s, c, r), n in page_counts().items() if n >= MIN_JOBS]
+
+
+def links_for_job(job):
+    """Landing-page links relevant to one job: its skills, its city, remote.
+    Only pages that clear MIN_JOBS are returned."""
+    from django.urls import reverse
+    counts = page_counts()
+    ok = lambda k: counts.get(k, 0) >= MIN_JOBS  # noqa: E731
+    tag_to_slug = {t: slug for slug, (_, tags) in SKILLS.items() for t in tags}
+
+    skill_urls = {}
+    skill_slugs = []
+    for name in job.skills or []:
+        slug = tag_to_slug.get(str(name).strip().lower())
+        if slug and ok((slug, None, False)):
+            skill_urls[name] = reverse('jobs_skill', args=[slug])
+            if slug not in skill_slugs:
+                skill_slugs.append(slug)
+
+    loc = (job.location or '').lower()
+    city = next((c for c, (_, subs) in CITIES.items() if any(x in loc for x in subs)), None)
+    city_url = reverse('jobs_city', args=[city]) if city and ok((None, city, False)) else None
+
+    explore = []
+    for slug in skill_slugs[:3]:
+        if city and ok((slug, city, False)):
+            explore.append((f'{SKILLS[slug][0]} jobs in {CITIES[city][0]}',
+                            reverse('jobs_skill_city', args=[slug, city])))
+        explore.append((f'{SKILLS[slug][0]} jobs', reverse('jobs_skill', args=[slug])))
+        if ok((slug, None, True)):
+            explore.append((f'Remote {SKILLS[slug][0]} jobs', reverse('jobs_skill_remote', args=[slug])))
+    if city_url:
+        explore.append((f'Tech jobs in {CITIES[city][0]}', city_url))
+    explore.append(('All remote tech jobs', reverse('jobs_remote')))
+    seen, uniq = set(), []
+    for label, url in explore:
+        if url not in seen:
+            seen.add(url)
+            uniq.append((label, url))
+    return {'skill_urls': skill_urls, 'city_url': city_url, 'explore': uniq[:9]}

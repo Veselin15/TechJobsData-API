@@ -162,3 +162,71 @@ def valid_through(posted_at):
     if not posted_at:
         return ""
     return (posted_at + timedelta(days=30)).isoformat()
+
+
+# Section headings job ads use. Listings scraped as plain text usually arrive
+# as one wall of text; starting a new block at these headings makes them
+# scannable without touching the stored description.
+_SECTION_HEADINGS = [
+    "about the role", "about the job", "about the position", "about the team",
+    "about us", "about you", "who we are", "who you are", "company overview",
+    "job overview", "job description", "role overview", "the role", "overview",
+    "what you'll do", "what you will do", "what you’ll do", "your role",
+    "responsibilities", "key responsibilities", "your responsibilities",
+    "duties", "what you'll bring", "what you will bring", "what you’ll bring",
+    "requirements", "minimum qualifications", "basic qualifications",
+    "preferred qualifications", "qualifications", "required skills",
+    "skills and experience", "must have", "must-have", "nice to have",
+    "nice-to-have", "preferences", "bonus points", "what we're looking for",
+    "what we are looking for", "what are we looking for",
+    "what we offer", "what we offer you", "benefits", "perks", "why join us",
+    "compensation", "pay range", "salary range", "salary", "location",
+    "how to apply", "equal opportunity", "eeo statement",
+]
+_HEADING_RE = None
+
+
+def _heading_re():
+    global _HEADING_RE
+    if _HEADING_RE is None:
+        import re
+        alts = sorted({re.escape(h) for h in _SECTION_HEADINGS}, key=len, reverse=True)
+        # A heading followed by ':' or '?' — mid-sentence mentions don't count.
+        _HEADING_RE = re.compile(r'(?<![\w-])(' + '|'.join(alts) + r')\s*([:?])\s*', re.IGNORECASE)
+    return _HEADING_RE
+
+
+@register.filter
+def format_description(text):
+    """Plain-text job description -> paragraphs with bold section headings."""
+    import re
+    if not text:
+        return ''
+    text = str(text).strip()
+    html = escape(text)
+
+    # Mark headings, then split into blocks on them and on blank lines.
+    marker = '\u0000'
+    html = _heading_re().sub(lambda m: f'{marker}{m.group(1)}{m.group(2)}{marker}', html)
+    parts = html.split(marker)
+
+    blocks = []
+    pending_heading = None
+    for i, part in enumerate(parts):
+        if i % 2 == 1:  # heading
+            pending_heading = part.strip()
+            continue
+        body = part.strip()
+        if not body and not pending_heading:
+            continue
+        # Keep existing line structure; turn "• x" / "- x" lines into line breaks
+        body = re.sub(r'\s*(?:•|·|▪|●)\s*', '<br>• ', body)
+        body = re.sub(r'\n{2,}', '</p><p class="mt-3">', body)
+        body = body.replace('\n', '<br>')
+        body = re.sub(r'^(<br>)+', '', body)
+        if pending_heading:
+            blocks.append(f'<h3 class="text-white font-semibold mt-6 mb-2">{pending_heading.rstrip(":?")}</h3>')
+            pending_heading = None
+        if body:
+            blocks.append(f'<p class="mt-3">{body}</p>')
+    return mark_safe(''.join(blocks))

@@ -43,7 +43,16 @@ def index(request):
             'top_skills': [name for name, _ in skill_counter.most_common(12)],
         }
         cache.set('homepage_stats_v1', stats, 60 * 60)
-    return render(request, 'core/index.html', stats)
+    latest = cache.get('homepage_latest_v1')
+    if latest is None:
+        latest = list(
+            Job.objects.filter(quality_score__gte=35)
+            .order_by('-posted_at', '-quality_score', '-id')
+            .only('id', 'title', 'company', 'location', 'remote_type', 'posted_at',
+                  'salary_min', 'salary_max', 'currency')[:8]
+        )
+        cache.set('homepage_latest_v1', latest, 60 * 15)
+    return render(request, 'core/index.html', {**stats, 'latest_jobs': latest})
 
 
 def developer_guide(request):
@@ -498,10 +507,19 @@ def job_detail(request, pk):
     # flag when indexed by the thousand. Keep them crawlable but unindexed.
     is_thin = not (job.description or '').strip() or job.quality_score < 35
 
+    from . import landing as _l
+    links = _l.links_for_job(job)
+    company_count = Job.objects.filter(company=job.company).count() if job.company else 0
+
     return render(request, 'core/job_detail.html', {
         'job': job,
         'similar_jobs': similar,
         'noindex_page': is_thin,
+        'skill_urls': links['skill_urls'],
+        'city_url': links['city_url'],
+        'explore_links': links['explore'],
+        'company_count': company_count,
+        'company_search_url': reverse('job_list') + '?' + urlencode({'q': job.company}),
     })
 
 

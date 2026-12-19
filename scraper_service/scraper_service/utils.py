@@ -227,6 +227,8 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
     # 3. Helper: Parse number string
     def parse_num(num_str, suffix_k):
         clean = num_str
+        # Drop cents on grouped amounts: "111,500.00" / "111.500,00"
+        clean = re.sub(r'^(\d{1,3}(?:[.,]\d{3})+)[.,]\d{2}$', r'\1', clean)
         if re.fullmatch(r'\d{1,3}(?:[.,]\d{3})+', clean):
             # Grouped thousands: "100,000" or European "100.000"
             clean = re.sub(r'[.,]', '', clean)
@@ -243,7 +245,14 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
     candidates = []
 
     # Matches "100,000", "100.000" (European), "80000", "1.5"
-    NUM = r'\d{1,3}(?:[,.]\d{3})+|\d+(?:\.\d+)?'
+    # Grouped amounts may carry cents ("$111,500.00"), which must not break
+    # range matching.
+    NUM = r'\d{1,3}(?:[,.]\d{3})+(?:[.,]\d{2}(?!\d))?|\d+(?:\.\d+)?'
+
+    # Retirement plans ("401k", "403(b)", "457b") are not salaries.
+    def is_retirement_plan(start, end):
+        token = text_lower[start:end + 3]
+        return bool(re.match(r'\s*[$£€]?\s*(401|403|457)\s*\(?[kb]\b', token))
 
     # --- PATTERN A: Ranges (e.g. "80-100k", "80k - 100k", "$80,000 - $120,000") ---
     range_pattern = re.compile(
@@ -253,6 +262,8 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
         raw_n1 = re.sub(r'[$£€\s]', '', m.group(1))  # Clean symbols
         raw_n2 = re.sub(r'[$£€\s]', '', m.group(3))
 
+        if is_retirement_plan(m.start(), m.end()):
+            continue
         k1 = bool(m.group(2))  # First K?
         k2 = bool(m.group(4))  # Second K?
 
@@ -285,6 +296,8 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
             if not re.search(r'(\bper|/|\ban?|\beach)\s*$', before_term):
                 continue
 
+        if is_retirement_plan(start, end):
+            continue
         raw_val = m.group(2)
         has_k = bool(m.group(3))
         has_curr = bool(m.group(1))
@@ -312,8 +325,11 @@ def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[
     if not valid_candidates:
         return None, None, None
 
-    # Pick the best candidate (widest range usually indicates the main salary block)
-    best = max(valid_candidates, key=lambda x: x[1])
+    # A published range is the strongest signal; single numbers are often
+    # bonuses, budgets or stray figures. Among the remaining options take the
+    # highest (the main salary block usually beats e.g. a signing bonus).
+    ranges = [c for c in valid_candidates if c[0] != c[1]]
+    best = max(ranges or valid_candidates, key=lambda x: x[1])
     return best[0], best[1], currency
 
 
