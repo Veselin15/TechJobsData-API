@@ -22,7 +22,21 @@ def adsense_context(request):
         and resolver_match.url_name in content_pages
         and request.method == 'GET'
     )
+    carbon_serve = getattr(django_settings, 'CARBON_SERVE', '')
+    adsterra = getattr(django_settings, 'ADSTERRA', {}) or {}
+    url_name = resolver_match.url_name if resolver_match else None
+    adsterra_on = (
+        not carbon_serve
+        and any(v for k, v in adsterra.items() if k != 'native_id')
+        and request.method == 'GET'
+        and url_name not in getattr(django_settings, 'ADSTERRA_EXCLUDED_PAGES', set())
+        and not request.path.startswith(('/admin', '/accounts', '/api/'))
+    )
     return {
+        'adsterra': adsterra if adsterra_on else {},
+        'adsterra_on': adsterra_on,
+        'adsterra_banners': adsterra_on and bool(adsterra.get('script_base')) and bool(
+            adsterra.get('banner_728') or adsterra.get('banner_320')),
         'show_ads': show_ads,
         'carbon_serve': getattr(django_settings, 'CARBON_SERVE', ''),
         'carbon_placement': getattr(django_settings, 'CARBON_PLACEMENT', ''),

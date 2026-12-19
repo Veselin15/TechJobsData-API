@@ -1,5 +1,7 @@
 {% comment %}
 Picks the active ad network. Carbon wins when CARBON_SERVE is set (Carbon is
-exclusive); AdSense renders only if explicitly re-enabled.
+exclusive); otherwise Adsterra when configured; AdSense only if re-enabled.
+Pass variant='rectangle' for a 300x250 unit; the default is a leaderboard
+(728x90 on wide screens, 320x50 on phones).
 {% endcomment %}
-{% if show_ads %}{% if carbon_serve %}{% include 'core/partials/carbon_unit.html' %}{% elif adsense_enabled %}{% include 'core/partials/adsense_unit.html' %}{% endif %}{% endif %}
+{% if carbon_serve %}{% if show_ads %}{% include 'core/partials/carbon_unit.html' %}{% endif %}{% elif adsterra_banners %}{% include 'core/partials/adsterra_banner.html' %}{% elif show_ads and adsense_enabled %}{% include 'core/partials/adsense_unit.html' %}{% endif %}

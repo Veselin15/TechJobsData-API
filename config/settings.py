@@ -1,3 +1,4 @@
+import re
 """
 Django settings for config project.
 
@@ -285,6 +286,40 @@ GA_MEASUREMENT_ID = os.environ.get('GA_MEASUREMENT_ID', 'G-7QLGKYYVQ7')
 # approval: set CARBON_SERVE in .env to turn the ad units on.
 CARBON_SERVE = os.environ.get('CARBON_SERVE', '').strip()
 CARBON_PLACEMENT = os.environ.get('CARBON_PLACEMENT', 'techjobsdatacom').strip()
+
+# --- ADSTERRA ---
+# Interim network until Carbon approves the site (Carbon is exclusive, so a
+# CARBON_SERVE value switches Adsterra off). Every unit is off until its .env
+# value is set, taken from Adsterra's "Get code" dialog for techjobsdata.com:
+#   ADSTERRA_SCRIPT_BASE   banner script URL minus the key, e.g. https://bauval.org/22
+#   ADSTERRA_BANNER_728 / _320 / _300   banner keys (leaderboard, mobile, rectangle)
+#   ADSTERRA_POPUNDER_SRC / _SOCIALBAR_SRC / _NATIVE_SRC   full script URLs
+_SAFE_URL = re.compile(r'^https://[a-z0-9.-]+(/[a-z0-9_.-]+)*$', re.I)
+_SAFE_KEY = re.compile(r'^[a-f0-9]{16,64}$', re.I)
+
+
+def _adsterra_env(name, pattern):
+    value = os.environ.get(name, '').strip().rstrip('/')
+    return value if pattern.match(value) else ''
+
+
+ADSTERRA = {
+    'script_base': _adsterra_env('ADSTERRA_SCRIPT_BASE', _SAFE_URL),
+    'banner_728': _adsterra_env('ADSTERRA_BANNER_728', _SAFE_KEY),
+    'banner_320': _adsterra_env('ADSTERRA_BANNER_320', _SAFE_KEY),
+    'banner_300': _adsterra_env('ADSTERRA_BANNER_300', _SAFE_KEY),
+    'popunder_src': _adsterra_env('ADSTERRA_POPUNDER_SRC', _SAFE_URL),
+    'socialbar_src': _adsterra_env('ADSTERRA_SOCIALBAR_SRC', _SAFE_URL),
+    'native_src': _adsterra_env('ADSTERRA_NATIVE_SRC', _SAFE_URL),
+}
+# Adsterra's native container id is "container-" + the script's last segment.
+ADSTERRA['native_id'] = ADSTERRA['native_src'].rsplit('/', 1)[-1].replace('.js', '').replace('invoke', '') if ADSTERRA['native_src'] else ''
+# Pages that never carry Adsterra (account and sign-in flows).
+ADSTERRA_EXCLUDED_PAGES = {
+    'dashboard', 'login', 'logout', 'register', 'regenerate_api_key',
+    'password_reset', 'password_reset_done', 'password_reset_confirm',
+    'password_reset_complete',
+}
 
 # --- GOOGLE ADSENSE (retired in favour of Carbon) ---
 ADSENSE_ENABLED = os.environ.get(

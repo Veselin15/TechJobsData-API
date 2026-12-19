@@ -1,0 +1,47 @@
+{% if adsterra_on %}
+{% if adsterra.native_src %}
+<div class="max-w-5xl mx-auto px-4 my-10">
+    <span class="block text-[10px] uppercase tracking-widest text-slate-500 mb-2 text-center">Sponsored</span>
+    <script async data-cfasync="false" src="{{ adsterra.native_src }}"></script>
+    <div id="container-{{ adsterra.native_id }}"></div>
+</div>
+{% endif %}
+{% if adsterra_banners %}
+{{ adsterra|json_script:"adsterra-config" }}
+<script>
+/* Adsterra banners read a page-global atOptions when their script runs, so
+   slots load one after another. Leaderboards pick 728x90 or 320x50 by width. */
+(function () {
+    var cfg = JSON.parse(document.getElementById('adsterra-config').textContent);
+    var slots = Array.prototype.slice.call(document.querySelectorAll('.adsterra-slot'));
+    var wide = window.matchMedia('(min-width: 760px)').matches;
+    function unitFor(variant) {
+        if (variant === 'rectangle' && cfg.banner_300) return {key: cfg.banner_300, w: 300, h: 250};
+        if (wide && cfg.banner_728) return {key: cfg.banner_728, w: 728, h: 90};
+        if (cfg.banner_320) return {key: cfg.banner_320, w: 320, h: 50};
+        if (cfg.banner_728) return {key: cfg.banner_728, w: 728, h: 90};
+        return null;
+    }
+    function next() {
+        var slot = slots.shift();
+        if (!slot) return;
+        var unit = unitFor(slot.getAttribute('data-variant'));
+        var host = slot.querySelector('.adsterra-host');
+        if (!unit || !host) { slot.remove(); return next(); }
+        host.style.width = unit.w + 'px'; host.style.minHeight = unit.h + 'px';
+        window.atOptions = {key: unit.key, format: 'iframe', height: unit.h, width: unit.w, params: {}};
+        var s = document.createElement('script');
+        s.src = cfg.script_base + '/' + unit.key;
+        s.setAttribute('data-cfasync', 'false');
+        var done = false;
+        function go() { if (!done) { done = true; setTimeout(next, 150); } }
+        s.onload = go; s.onerror = go; setTimeout(go, 5000);
+        host.appendChild(s);
+    }
+    next();
+})();
+</script>
+{% endif %}
+{% if adsterra.socialbar_src %}<script async data-cfasync="false" src="{{ adsterra.socialbar_src }}"></script>{% endif %}
+{% if adsterra.popunder_src %}<script async data-cfasync="false" src="{{ adsterra.popunder_src }}"></script>{% endif %}
+{% endif %}
