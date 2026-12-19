@@ -30,6 +30,13 @@ class Job(models.Model):
     salary_min_usd = models.IntegerField(null=True, blank=True)
     salary_max_usd = models.IntegerField(null=True, blank=True)
 
+    # Extracted from the description: posting language (ISO code), minimum
+    # years of experience asked for, and whether visa sponsorship /
+    # relocation support is offered
+    language = models.CharField(max_length=5, blank=True, default="", db_index=True)
+    experience_years = models.PositiveSmallIntegerField(null=True, blank=True)
+    visa_sponsorship = models.BooleanField(default=False, db_index=True)
+
     # Weighted full-text document (title=A, company/skills=B, description=C).
     # Maintained by a Postgres trigger (migration 0007), NOT by Django —
     # never assign to it in application code.

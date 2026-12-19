@@ -1,4 +1,5 @@
 import json
+import re
 import scrapy
 from datetime import datetime, timezone
 from ..items import JobItem
@@ -15,7 +16,32 @@ class ArbeitnowSpider(scrapy.Spider):
     allowed_domains = ["arbeitnow.com"]
 
     API_URL = "https://www.arbeitnow.com/api/job-board-api"
-    MAX_PAGES = 5
+    MAX_PAGES = 5  # 300 jobs a page, newest first
+
+    # job_types mixes contract types and levels, in several languages:
+    # "fulltime permanent", "Unbefristeter arbeitsvertrag", "mid-senior",
+    # "berufserfahren", "Student college", "teamleitung"...
+    EMPLOYMENT_HINTS = [
+        ('Internship', r'intern|praktik|werkstudent|working student|student|ausbildung|trainee'),
+        ('Freelance', r'freelance|freiberuf|selbstst[äa]ndig'),
+        ('Contract', r'fixed[- ]?term|(?<!un)befristet|temporary|zeitarbeit'),
+        ('Part-time', r'part[- ]?time|teilzeit|minijob'),
+        ('Full-time', r'full[- ]?time|vollzeit|permanent|unbefristet|indefinite|festanstellung'),
+    ]
+    # "Experienced" / "berufserfahren" only mean "not entry level": no hint
+    SENIORITY_HINTS = [
+        ('Junior', r'entry|junior|student|berufseinsteiger|graduate|intern|trainee'),
+        ('Lead', r'teamleitung|team lead|führungskraft|director|head of|executive'),
+        ('Mid-Level', r'\bmid\b'),
+        ('Senior', r'\bsenior\b|expert'),
+    ]
+
+    @classmethod
+    def _job_types(cls, job_types):
+        text = " | ".join(str(v).strip().lower() for v in job_types if v)
+        employment = next((label for label, rx in cls.EMPLOYMENT_HINTS if re.search(rx, text)), None)
+        seniority = next((label for label, rx in cls.SENIORITY_HINTS if re.search(rx, text)), None)
+        return employment, seniority
 
     async def start(self):
         yield scrapy.Request(
@@ -49,17 +75,8 @@ class ArbeitnowSpider(scrapy.Spider):
             if job.get('remote'):
                 location = f"Remote — {location}" if location else "Remote"
 
-            # job_types is a list like ["Full-time", "Home Office"] — take the
-            # first value that maps onto one of our employment labels
-            type_map = {'full-time': 'Full-time', 'full time': 'Full-time',
-                        'part-time': 'Part-time', 'part time': 'Part-time',
-                        'contract': 'Contract', 'freelance': 'Freelance',
-                        'internship': 'Internship', 'intern': 'Internship'}
-            employment = None
-            for jt in job.get('job_types') or []:
-                employment = type_map.get(str(jt).strip().lower())
-                if employment:
-                    break
+            employment, seniority = self._job_types(job.get('job_types') or [])
+            remote_type = "Remote" if job.get('remote') else None
 
             yield JobItem(
                 title=title,
@@ -82,7 +99,8 @@ class ArbeitnowSpider(scrapy.Spider):
                 salary_max=None,
                 currency=None,
                 employment_type=employment,
-                remote_type="Remote" if job.get('remote') else None,
+                seniority=seniority,
+                remote_type=remote_type,
             )
 
         # Follow pagination (capped, the feed goes very deep)

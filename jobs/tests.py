@@ -175,3 +175,84 @@ class SalaryParserTests(SimpleTestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(self.parse(text), (None, None, None))
+
+
+class ExtractorTests(SimpleTestCase):
+    """Seniority, experience, employment type, category, language and visa."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        import sys
+        from pathlib import Path
+        from django.conf import settings
+        root = str(Path(settings.BASE_DIR) / 'scraper_service')
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from scraper_service import utils
+        cls.u = utils
+
+    def test_seniority_from_title_order(self):
+        s = self.u.extract_seniority
+        self.assertEqual(s('Senior Art Director', ''), 'Lead')
+        self.assertEqual(s('Junior Marketing Manager - DACH', ''), 'Junior')
+        self.assertEqual(s('Software Engineer II', ''), 'Mid-Level')
+        self.assertEqual(s('Werkstudent Data Engineering', ''), 'Junior')
+        self.assertEqual(s('Staff Software Engineer', ''), 'Lead')
+
+    def test_plain_manager_is_not_lead(self):
+        self.assertEqual(self.u.extract_seniority('Social Media Manager', ''), 'Not Specified')
+        self.assertEqual(self.u.extract_seniority('Account Manager', 'We lead the market.'), 'Not Specified')
+
+    def test_seniority_from_years_and_hint(self):
+        s = self.u.extract_seniority
+        self.assertEqual(s('Product Manager', 'You bring 5-7 years of product management experience.'), 'Senior')
+        self.assertEqual(s('Backend Developer', 'mindestens 3 Jahre Berufserfahrung'), 'Mid-Level')
+        self.assertEqual(s('Data Analyst', '', hint='Junior'), 'Junior')
+        self.assertEqual(s('Senior Data Analyst', '', hint='Junior'), 'Senior')  # title wins
+
+    def test_experience_years(self):
+        e = self.u.extract_experience_years
+        self.assertEqual(e('3+ years of Python and 5+ years of backend experience'), 5)
+        self.assertEqual(e('2 ans d\'expérience minimum'), 2)
+        self.assertIsNone(e('Founded 25 years ago, we have experience in...'))
+        self.assertIsNone(e('A great team.'))
+
+    def test_employment_type(self):
+        d = self.u.detect_employment_type
+        self.assertEqual(d('Engineer', 'Your employment contract includes 30 days off.'), '')
+        self.assertEqual(d('Engineer', 'This is a permanent contract, full-time.'), 'Full-time')
+        self.assertEqual(d('Engineer', 'Wir bieten einen unbefristeten Vertrag in Vollzeit.'), 'Full-time')
+        self.assertEqual(d('Engineer', '12 month contract role, B2B.'), 'Contract')
+        self.assertEqual(d('Marketing Manager in Teilzeit', ''), 'Part-time')
+        self.assertEqual(d('Engineer', 'We have a great internship program for students.'), '')
+
+    def test_categories(self):
+        c = lambda t: self.u.classify_role(t, [])
+        self.assertEqual(c('Développeur Java - CDI'), 'Backend')
+        self.assertEqual(c('IT-Supporter im Gesundheitswesen'), 'IT & Support')
+        self.assertEqual(c('Embedded Software Engineer - Robotics'), 'Embedded & Hardware')
+        self.assertEqual(c('Account Executive Außendienst'), 'Sales & Marketing')
+        self.assertEqual(c('HR Generalist'), 'Business & Operations')
+        self.assertEqual(c('Head of Customer Services - Data center'), 'Customer Success')
+        self.assertEqual(c('Franchisepartner für ein Küchenstudio'), 'Other')
+        self.assertFalse(self.u.is_tech_job('Sales & Marketing', ['Excel']))
+        self.assertTrue(self.u.is_tech_job('Backend', []))
+
+    def test_language(self):
+        self.assertEqual(self.u.detect_language(
+            'Wir suchen ab sofort einen engagierten Mitarbeiter für unser Team. Du bist verantwortlich für die '
+            'Entwicklung und Wartung unserer Software und arbeitest eng mit den Kollegen zusammen, die dich bei '
+            'allen Aufgaben unterstützen werden und mit dir gemeinsam wachsen.'), 'de')
+        self.assertEqual(self.u.detect_language('Short text'), '')
+
+    def test_visa(self):
+        v = self.u.detect_visa_sponsorship
+        self.assertTrue(v('We offer visa sponsorship and relocation support.'))
+        self.assertTrue(v('We will sponsor your work visa.'))
+        self.assertFalse(v('Unfortunately we cannot offer visa sponsorship.'))
+        self.assertFalse(v('Visa sponsorship is not available for this role.'))
+        self.assertFalse(v('We do not sponsor visas.'))
+
+    def test_hybrid_from_home_office(self):
+        self.assertEqual(self.u.detect_remote_type('Dev', 'Berlin', '2 Tage Homeoffice pro Woche'), 'Hybrid')

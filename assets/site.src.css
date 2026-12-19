@@ -51,6 +51,18 @@
 }
 
 @layer components {
+  /* Job search filters */
+  .filter-select {
+    @apply rounded-lg border border-white/10 bg-white/5 py-1.5 pl-3 pr-8 text-sm text-slate-300 transition-all hover:bg-white/10 focus:border-indigo-500 focus:ring-indigo-500 cursor-pointer;
+  }
+  input.filter-select { @apply pr-3 cursor-text; }
+  .filter-select.is-active { @apply border-indigo-500/50 bg-indigo-500/10 text-indigo-200; }
+  .filter-toggle {
+    @apply flex cursor-pointer select-none items-center gap-2 rounded-lg border border-white/10 bg-white/5 py-1.5 px-3 text-sm text-slate-300 transition-all hover:bg-white/10;
+  }
+  .filter-toggle input { @apply h-4 w-4 rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0; }
+  .filter-toggle.is-active { @apply border-indigo-500/50 bg-indigo-500/10 text-indigo-300; }
+
   /* Surfaces */
   .glass {
     @apply border border-white/[0.08] bg-white/[0.035] backdrop-blur-xl;
@@ -195,6 +207,8 @@ html.light .gradient-text { background-image: linear-gradient(100deg, #4f46e5 0%
 html.light .btn-ghost { background: #fff; color: #334155; border-color: rgba(15,23,42,.12); }
 html.light .btn-ghost:hover { background: #f1f5f9; color: #0f172a; }
 html.light .field { background: #fff; color: #0f172a; border-color: rgba(15,23,42,.14); }
+html.light .filter-select, html.light .filter-toggle { background: #fff; color: #334155; border-color: rgba(15,23,42,.14); }
+html.light .filter-select.is-active, html.light .filter-toggle.is-active { background: #eef2ff; color: #4338ca; border-color: rgba(79,70,229,.45); }
 html.light .chip { background: #fff; color: #475569; border-color: rgba(15,23,42,.12); }
 html.light .chip:hover { color: #4338ca; background: #eef2ff; }
 html.light .kicker { color: #4f46e5; }

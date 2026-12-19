@@ -1,3 +1,4 @@
+import re
 import scrapy
 from scrapy import Selector
 from datetime import datetime
@@ -46,6 +47,13 @@ class WWRSpider(scrapy.Spider):
             description = item.xpath('description/text()').get() or ""
             location = item.xpath('region/text()').get() or "Remote"
 
+            # The feed's description starts with the company logo
+            logo_match = re.search(r'<img src="(https://[^"]+)"', description)
+            logo = logo_match.group(1) if logo_match else ""
+            job_type = (item.xpath('type/text()').get() or "").strip().lower()
+            employment = {'full-time': 'Full-time', 'part-time': 'Part-time',
+                          'contract': 'Contract', 'freelance': 'Freelance'}.get(job_type)
+
             skills_raw = item.xpath('skills/text()').get() or ""
             skills = [s.strip() for s in skills_raw.split(',') if s.strip()] if skills_raw else []
 
@@ -61,4 +69,7 @@ class WWRSpider(scrapy.Spider):
                 salary_min=None,
                 salary_max=None,
                 currency=None,
+                company_logo=logo,
+                employment_type=employment,
+                remote_type="Remote",  # WWR lists remote jobs only
             )

@@ -5,27 +5,23 @@ page loads, and re-sent with hx-swap-oob on every HTMX search so the
 facet counts ("Senior (34)") always reflect the current result set.
 {% endcomment %}
 <div id="search-filters" {% if oob %}hx-swap-oob="true"{% endif %}>
-    <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-white/5">
+    <div class="flex flex-wrap items-center gap-2.5 pt-3 border-t border-white/5">
         <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Filters:</span>
 
-        {% if available_sources %}
-        <select name="source"
-                onchange="this.form.requestSubmit()"
-                class="rounded-lg border-white/10 bg-white/5 text-sm text-slate-300 py-1.5 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 hover:bg-white/10 transition-all cursor-pointer">
-            <option value="">All Sources</option>
-            {% for s in available_sources %}
-                {% with n=facet_counts.source|get_item:s %}
-                <option value="{{ s }}" {% if s == source %}selected{% endif %}>{{ s }}{% if n %} ({{ n }}){% endif %}</option>
+        <select name="work" aria-label="Work model" onchange="this.form.requestSubmit()"
+                class="filter-select {% if work %}is-active{% endif %}">
+            <option value="">Any work model</option>
+            {% for w in work_options %}
+                {% with n=facet_counts.work|get_item:w %}
+                <option value="{{ w }}" {% if w == work %}selected{% endif %}>{{ w }}{% if n %} ({{ n }}){% endif %}</option>
                 {% endwith %}
             {% endfor %}
         </select>
-        {% endif %}
 
         {% if available_seniorities %}
-        <select name="seniority"
-                onchange="this.form.requestSubmit()"
-                class="rounded-lg border-white/10 bg-white/5 text-sm text-slate-300 py-1.5 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 hover:bg-white/10 transition-all cursor-pointer">
-            <option value="">All Levels</option>
+        <select name="seniority" aria-label="Seniority" onchange="this.form.requestSubmit()"
+                class="filter-select {% if seniority %}is-active{% endif %}">
+            <option value="">All levels</option>
             {% for s in available_seniorities %}
                 {% with n=facet_counts.seniority|get_item:s %}
                 <option value="{{ s }}" {% if s == seniority %}selected{% endif %}>{{ s }}{% if n %} ({{ n }}){% endif %}</option>
@@ -34,49 +30,125 @@ facet counts ("Senior (34)") always reflect the current result set.
         </select>
         {% endif %}
 
-        <select name="posted_within"
-                onchange="this.form.requestSubmit()"
-                class="rounded-lg border-white/10 bg-white/5 text-sm text-slate-300 py-1.5 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 hover:bg-white/10 transition-all cursor-pointer">
-            <option value="">Any Time</option>
+        <select name="type" aria-label="Job type" onchange="this.form.requestSubmit()"
+                class="filter-select {% if employment %}is-active{% endif %}">
+            <option value="">Any job type</option>
+            {% for t in employment_options %}
+                {% with n=facet_counts.type|get_item:t %}
+                <option value="{{ t }}" {% if t == employment %}selected{% endif %}>{{ t }}{% if n %} ({{ n }}){% endif %}</option>
+                {% endwith %}
+            {% endfor %}
+        </select>
+
+        <select name="posted_within" aria-label="Date posted" onchange="this.form.requestSubmit()"
+                class="filter-select {% if posted_within %}is-active{% endif %}">
+            <option value="">Any time</option>
             {% for days, label in date_options %}
                 <option value="{{ days }}" {% if posted_within == days|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
 
-        <select name="min_salary"
-                onchange="this.form.requestSubmit()"
-                class="rounded-lg border-white/10 bg-white/5 text-sm text-slate-300 py-1.5 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 hover:bg-white/10 transition-all cursor-pointer">
-            <option value="">Any Salary</option>
+        <select name="min_salary" aria-label="Minimum salary" onchange="this.form.requestSubmit()"
+                class="filter-select {% if min_salary %}is-active{% endif %}">
+            <option value="">Any salary</option>
             {% for amount, label in salary_options %}
                 <option value="{{ amount }}" {% if min_salary == amount|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
 
-        <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer select-none rounded-lg border border-white/10 bg-white/5 py-1.5 px-3 hover:bg-white/10 transition-all {% if remote_only %}border-indigo-500/50 text-indigo-300 bg-indigo-500/10{% endif %}">
-            <input type="checkbox" name="remote" value="1" {% if remote_only %}checked{% endif %}
-                   onchange="this.form.requestSubmit()"
-                   class="rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 w-4 h-4">
-            Remote only
-        </label>
-
         <div class="flex items-center gap-2 sm:ml-auto">
             <label class="text-xs text-slate-500 font-semibold uppercase tracking-wider" for="sort-select">Sort:</label>
-            <select name="sort" id="sort-select"
-                    onchange="this.form.requestSubmit()"
-                    class="rounded-lg border-white/10 bg-white/5 text-sm text-slate-300 py-1.5 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 hover:bg-white/10 transition-all cursor-pointer">
+            <select name="sort" id="sort-select" onchange="this.form.requestSubmit()" class="filter-select">
                 {% for value, label in sort_options %}
                     <option value="{{ value }}" {% if sort_param == value %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
+    </div>
 
+    <details class="group mt-3" {% if advanced_open %}open{% endif %}>
+        <summary class="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-indigo-300 hover:text-indigo-200 list-none [&::-webkit-details-marker]:hidden">
+            <svg class="h-4 w-4 transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            More filters
+            <span class="text-xs font-normal text-slate-500">language, experience, visa, source…</span>
+        </summary>
+
+        <div class="mt-3 grid gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="flex flex-col gap-1 text-xs text-slate-400">
+                Posting language
+                <select name="lang" onchange="this.form.requestSubmit()" class="filter-select {% if language %}is-active{% endif %}">
+                    <option value="">Any language</option>
+                    {% for code, name in language_options %}
+                        {% with n=facet_counts.lang|get_item:code %}
+                        {% if n or code == language %}
+                        <option value="{{ code }}" {% if code == language %}selected{% endif %}>{{ name }}{% if n %} ({{ n }}){% endif %}</option>
+                        {% endif %}
+                        {% endwith %}
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="flex flex-col gap-1 text-xs text-slate-400">
+                Experience required
+                <select name="exp" onchange="this.form.requestSubmit()" class="filter-select {% if max_experience %}is-active{% endif %}">
+                    <option value="">Any experience</option>
+                    {% for years, label in experience_options %}
+                        <option value="{{ years }}" {% if max_experience == years|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            {% if available_sources %}
+            <label class="flex flex-col gap-1 text-xs text-slate-400">
+                Source
+                <select name="source" onchange="this.form.requestSubmit()" class="filter-select {% if source %}is-active{% endif %}">
+                    <option value="">All sources</option>
+                    {% for s in available_sources %}
+                        {% with n=facet_counts.source|get_item:s %}
+                        <option value="{{ s }}" {% if s == source %}selected{% endif %}>{{ s }}{% if n %} ({{ n }}){% endif %}</option>
+                        {% endwith %}
+                    {% endfor %}
+                </select>
+            </label>
+            {% endif %}
+
+            <label class="flex flex-col gap-1 text-xs text-slate-400">
+                Exclude words in title
+                <input type="search" name="exclude" value="{{ exclude }}" placeholder="e.g. senior, sales"
+                       onchange="this.form.requestSubmit()"
+                       class="filter-select placeholder:text-slate-600">
+            </label>
+
+            <div class="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+                <label class="filter-toggle {% if visa_only %}is-active{% endif %}">
+                    <input type="checkbox" name="visa" value="1" {% if visa_only %}checked{% endif %} onchange="this.form.requestSubmit()">
+                    Visa sponsorship / relocation
+                </label>
+                <label class="filter-toggle {% if salary_only %}is-active{% endif %}">
+                    <input type="checkbox" name="salary" value="1" {% if salary_only %}checked{% endif %} onchange="this.form.requestSubmit()">
+                    Salary listed
+                </label>
+                {% if company_filter %}<input type="hidden" name="company" value="{{ company_filter }}">{% endif %}
+            </div>
+        </div>
+    </details>
+
+    {% if active_filters %}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+        {% for label, url in active_filters %}
+        <a href="{{ url }}" class="group inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 py-1 pl-3 pr-2 text-xs font-medium text-indigo-200 hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200 transition-colors" title="Remove filter">
+            {{ label }}
+            <svg class="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </a>
+        {% endfor %}
         {% if has_filters %}
         <a href="{% url 'job_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}{% if location %}{% if query %}&{% else %}?{% endif %}loc={{ location|urlencode }}{% endif %}"
-           class="text-xs text-red-400 hover:text-red-300 font-medium transition-colors whitespace-nowrap">
-            &times; Clear filters
+           class="text-xs text-red-400 hover:text-red-300 font-medium transition-colors whitespace-nowrap ml-1">
+            Clear all
         </a>
         {% endif %}
     </div>
+    {% endif %}
 
     {% if available_categories %}
     <div class="flex flex-wrap items-center gap-2 pt-4 mt-4 border-t border-white/5">

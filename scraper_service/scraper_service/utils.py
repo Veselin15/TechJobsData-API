@@ -4,7 +4,10 @@ from typing import Iterable, List, Tuple, Optional, Set
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .constants import (
-    TECH_KEYWORDS, NEGATION_PATTERNS, SENIORITY_MAP,
+    TECH_KEYWORDS, NEGATION_PATTERNS,
+    SENIORITY_TITLE_RULES, SENIORITY_DESC_RULES, EXPERIENCE_YEARS_PATTERN,
+    EMPLOYMENT_DESC_PATTERNS, VISA_POSITIVE_PATTERNS, VISA_NEGATION_PATTERN,
+    LANGUAGE_STOPWORDS, TECH_CATEGORIES,
     SALARY_IGNORE_TERMS, SALARY_HINTS, SALARY_MULTIPLIERS, SALARY_MONTHLY_BEFORE,
     SKILL_ALIASES, NOISE_TAGS, TITLE_NOISE_PATTERNS,
     HYBRID_PATTERNS, ONSITE_PATTERNS, REMOTE_PATTERNS,
@@ -41,15 +44,15 @@ NEGATION_REGEXES = [re.compile(p) for p in NEGATION_PATTERNS]
 
 TECH_CONTEXT_RE = re.compile(TECH_CONTEXT_PATTERN)
 
-# Seniority: values in SENIORITY_MAP are regex fragments (may contain escapes
-# like "sr\."), so boundaries are applied based on their effective edges.
-SENIORITY_PATTERNS = {
-    level: [
-        re.compile(_bounded(kw, kw.lstrip('\\')[0], kw[-1]))
-        for kw in kws
-    ]
-    for level, kws in SENIORITY_MAP.items()
-}
+# Seniority: ordered title rules, explicit description phrases, and the
+# "N+ years of experience" requirement as the last resort.
+SENIORITY_TITLE_REGEXES = [(lvl, [re.compile(p) for p in pats]) for lvl, pats in SENIORITY_TITLE_RULES]
+SENIORITY_DESC_REGEXES = [(lvl, [re.compile(p) for p in pats]) for lvl, pats in SENIORITY_DESC_RULES]
+EXPERIENCE_YEARS_RE = re.compile(EXPERIENCE_YEARS_PATTERN, re.IGNORECASE)
+EMPLOYMENT_DESC_REGEXES = [(lbl, [re.compile(p) for p in pats]) for lbl, pats in EMPLOYMENT_DESC_PATTERNS]
+VISA_POSITIVE_REGEXES = [re.compile(p) for p in VISA_POSITIVE_PATTERNS]
+VISA_NEGATION_RE = re.compile(VISA_NEGATION_PATTERN)
+_WORD_RE = re.compile(r"[a-zà-öø-ÿąćęłńśźżß']+")
 
 # Salary Ignore Terms
 SALARY_IGNORE_REGEX = re.compile(r'\b(' + '|'.join(SALARY_IGNORE_TERMS) + r')\b')
@@ -153,37 +156,93 @@ def extract_skills(text: str) -> List[str]:
     return list(found_skills)
 
 
-def extract_seniority(title: str, description: str) -> str:
+def extract_experience_years(description: str) -> Optional[int]:
     """
-    Determines seniority. Title has higher priority than description.
-    Includes logic to ignore "Reporting to Senior Manager" type phrases.
+    Minimum years of experience the posting asks for ("5+ years of
+    experience", "3-5 years of professional experience", "2 Jahre
+    Berufserfahrung"). The largest lower bound wins: "3+ years Python,
+    5+ years backend experience" is a 5-year role. None when not stated.
     """
-    text_title = title.lower() if title else ""
-    text_desc = description.lower() if description else ""
+    if not description:
+        return None
+    best = None
+    for match in EXPERIENCE_YEARS_RE.finditer(description.lower()[:8000]):
+        low = int(match.group(1))
+        if low > 15:
+            continue  # "20 years of experience building..." is company bragging
+        best = low if best is None else max(best, low)
+    return best
 
-    # 1. Title Scan (High Confidence)
-    for level, patterns in SENIORITY_PATTERNS.items():
-        for pattern in patterns:
-            if pattern.search(text_title):
-                return level
 
-    # 2. Description Scan (Lower Confidence + Context Check)
-    # Exclude phrases indicating a supervisor, not the role itself
-    exclusion_pattern = re.compile(r'(report(ing|s)?\s+to|supervised\s+by)\s+[\w\s]*$')
+def seniority_from_years(years: Optional[int]) -> Optional[str]:
+    if years is None:
+        return None
+    if years <= 2:
+        return "Junior"
+    if years <= 4:
+        return "Mid-Level"
+    return "Senior"
 
-    for level, patterns in SENIORITY_PATTERNS.items():
-        for pattern in patterns:
-            # Find all matches in description
-            for match in pattern.finditer(text_desc):
-                # Check context 25 chars before the match
-                start = match.start()
-                pre_context = text_desc[max(0, start - 25):start]
 
-                # Only accept if NOT preceded by "reporting to"
-                if not exclusion_pattern.search(pre_context):
-                    return level
+def extract_seniority(title: str, description: str, years: Optional[int] = None,
+                      hint: Optional[str] = None) -> str:
+    """
+    Seniority level: the title decides when it says so ("Senior", "Lead",
+    "Intern"); then the level the source reports (hint); then an explicit
+    phrase in the description; then the years of experience asked for.
+    """
+    text_title = (title or "").lower()
+    for level, patterns in SENIORITY_TITLE_REGEXES:
+        if any(p.search(text_title) for p in patterns):
+            return level
+    if hint and hint != "Not Specified":
+        return hint
 
-    return "Not Specified"
+    text_desc = (description or "").lower()[:6000]
+    for level, patterns in SENIORITY_DESC_REGEXES:
+        if any(p.search(text_desc) for p in patterns):
+            return level
+
+    if years is None:
+        years = extract_experience_years(description)
+    return seniority_from_years(years) or "Not Specified"
+
+
+def detect_language(text: str) -> str:
+    """
+    ISO code of the posting's language ('en', 'de', ...), by counting
+    common stop words. '' when the text is too short to tell.
+    """
+    words = _WORD_RE.findall((text or "").lower()[:4000])
+    if len(words) < 25:
+        return ""
+    scores = {lang: sum(1 for w in words if w in stops) for lang, stops in LANGUAGE_STOPWORDS.items()}
+    lang, best = max(scores.items(), key=lambda kv: kv[1])
+    return lang if best >= 5 else ""
+
+
+def detect_visa_sponsorship(description: str) -> bool:
+    """True when the posting offers visa sponsorship or relocation support."""
+    text = (description or "").lower()
+    for pattern in VISA_POSITIVE_REGEXES:
+        for match in pattern.finditer(text):
+            before = text[max(0, match.start() - 80):match.start()]
+            after = text[match.end():match.end() + 40]
+            if VISA_NEGATION_RE.search(before):
+                continue
+            if re.match(r'\s*(?:is|are)?\s*(?:not|unavailable|n/a)\b', after):
+                continue
+            return True
+    return False
+
+
+def is_tech_job(category: str, skills: Iterable[str]) -> bool:
+    """
+    Whether a listing from a general-purpose board belongs on a tech job
+    site: a tech role category, or a business role that clearly needs
+    several tech skills (a data-heavy marketing analyst, say).
+    """
+    return category in TECH_CATEGORIES or len(list(skills or [])) >= 3
 
 
 def parse_salary(text: str) -> Tuple[Optional[float], Optional[float], Optional[str]]:
@@ -495,11 +554,13 @@ def detect_remote_type(title: str, location: str, description: str) -> str:
 def detect_employment_type(title: str, description: str) -> str:
     """'Full-time', 'Part-time', 'Contract', 'Freelance', 'Internship' or ''."""
     title_low = (title or '').lower()
-    desc_low = (description or '').lower()[:4000]
-    for source_text in (title_low, desc_low):
-        for label, patterns in EMPLOYMENT_REGEXES.items():
-            if any(p.search(source_text) for p in patterns):
-                return label
+    for label, patterns in EMPLOYMENT_REGEXES.items():
+        if any(p.search(title_low) for p in patterns):
+            return label
+    desc_low = (description or '').lower()[:6000]
+    for label, patterns in EMPLOYMENT_DESC_REGEXES:
+        if any(p.search(desc_low) for p in patterns):
+            return label
     return ""
 
 

@@ -9,8 +9,19 @@ from .utils import (
     parse_salary, extract_skills, extract_seniority, clean_html_text,
     clean_title, canonicalize_url, normalize_skills, detect_remote_type,
     detect_employment_type, classify_role, to_usd, make_summary,
-    compute_quality_score,
+    compute_quality_score, extract_experience_years, detect_language,
+    detect_visa_sponsorship, is_tech_job,
 )
+
+# General-purpose job boards list every kind of job (franchise partners,
+# warehouse staff...): only tech roles are kept from them. Tech-focused
+# boards and tech-company career pages are kept whole.
+GENERAL_BOARDS = {"Arbeitnow", "Himalayas"}
+
+# How far back a listing with the same title + company counts as the same
+# job posted on another board
+DUPLICATE_WINDOW_DAYS = 30
+CAREERS_SOURCE = "Careers page"
 
 logger = logging.getLogger(__name__)
 
@@ -69,13 +80,20 @@ class ScraperServicePipeline:
             extract_skills(text_to_scan),
         )
 
-        # Seniority: source-provided value wins over heuristics
-        seniority_level = item.get('seniority') or extract_seniority(title, description)
+        # Experience + seniority: an explicit title beats the source's level,
+        # which beats description heuristics
+        experience_years = extract_experience_years(description)
+        seniority_level = extract_seniority(title, description, experience_years,
+                                            hint=item.get('seniority'))
 
         # --- Enrichment: structure the source usually doesn't provide ---
         remote_type = item.get('remote_type') or detect_remote_type(title, location, description)
         employment_type = item.get('employment_type') or detect_employment_type(title, description)
         category = classify_role(title, skills_found)
+        if source in GENERAL_BOARDS and not is_tech_job(category, skills_found):
+            raise DropItem(f"Not a tech role: {title}")
+        language = detect_language(f"{title}. {description}")
+        visa_sponsorship = detect_visa_sponsorship(description)
         summary = make_summary(description)
         company_logo = (item.get('company_logo') or "").strip()
 
@@ -92,28 +110,67 @@ class ScraperServicePipeline:
             posted_at=posted_at,
         )
 
-        job, created = Job.objects.update_or_create(
-            url=url[:2000],
-            defaults={
-                'title': title[:500],
-                'company': company[:500],
-                'location': location[:500],
-                'source': source[:50],
-                'posted_at': posted_at,
-                'description': description,
-                'skills': skills_found,
-                'seniority': seniority_level[:50],
-                'salary_min': int(min_sal) if min_sal is not None else None,
-                'salary_max': int(max_sal) if max_sal is not None else None,
-                'currency': curr,
-                'company_logo': company_logo[:2000],
-                'remote_type': remote_type[:20],
-                'employment_type': employment_type[:20],
-                'category': category[:40],
-                'summary': summary[:300],
-                'quality_score': quality_score,
-                'salary_min_usd': to_usd(min_sal, curr),
-                'salary_max_usd': to_usd(max_sal, curr),
-            }
-        )
+        fields = {
+            'title': title[:500],
+            'company': company[:500],
+            'location': location[:500],
+            'source': source[:50],
+            'posted_at': posted_at,
+            'description': description,
+            'skills': skills_found,
+            'seniority': seniority_level[:50],
+            'salary_min': int(min_sal) if min_sal is not None else None,
+            'salary_max': int(max_sal) if max_sal is not None else None,
+            'currency': curr,
+            'company_logo': company_logo[:2000],
+            'remote_type': remote_type[:20],
+            'employment_type': employment_type[:20],
+            'category': category[:40],
+            'summary': summary[:300],
+            'quality_score': quality_score,
+            'salary_min_usd': to_usd(min_sal, curr),
+            'salary_max_usd': to_usd(max_sal, curr),
+            'language': language,
+            'experience_years': experience_years,
+            'visa_sponsorship': visa_sponsorship,
+        }
+        url = url[:2000]
+
+        if not Job.objects.filter(url=url).exists():
+            # The same job is often on several boards (LinkedIn + the
+            # company's own careers page). Keep one row: the more complete
+            # listing wins and takes over the existing row.
+            duplicate = self._find_duplicate(title, company, url, source)
+            if duplicate is not None:
+                # The employer's own careers page is the canonical copy
+                if duplicate.source == CAREERS_SOURCE or quality_score <= duplicate.quality_score:
+                    raise DropItem(f"Duplicate of job {duplicate.pk}: {title} @ {company}")
+                # Fill gaps from the listing being replaced
+                if not fields['company_logo'] and duplicate.company_logo:
+                    fields['company_logo'] = duplicate.company_logo
+                if fields['salary_min'] is None and duplicate.salary_min is not None:
+                    for key in ('salary_min', 'salary_max', 'currency', 'salary_min_usd', 'salary_max_usd'):
+                        fields[key] = getattr(duplicate, key)
+                Job.objects.filter(pk=duplicate.pk).update(url=url, **fields)
+                return duplicate
+
+        job, created = Job.objects.update_or_create(url=url, defaults=fields)
         return job
+
+    @staticmethod
+    def _find_duplicate(title, company, url, source):
+        # Only across boards: one company can post the same title in
+        # several cities on its own board, and those are different jobs.
+        if not company or company.lower() in ('unknown', 'unknown company'):
+            return None
+        from datetime import timedelta
+        from django.utils import timezone
+        cutoff = timezone.now().date() - timedelta(days=DUPLICATE_WINDOW_DAYS)
+        return (Job.objects
+                .filter(title__iexact=title, company__iexact=company, posted_at__gte=cutoff)
+                .exclude(url=url)
+                .exclude(source=source)
+                .only('pk', 'source', 'quality_score', 'company_logo', 'salary_min', 'salary_max',
+                      'currency', 'salary_min_usd', 'salary_max_usd')
+                .order_by('-quality_score')
+                .first())

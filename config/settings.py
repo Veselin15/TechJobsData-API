@@ -209,8 +209,8 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'TechJobsData API',
     'DESCRIPTION': (
-        'Real-time tech job data aggregated from LinkedIn, Glassdoor, RemoteOK, '
-        'WeWorkRemotely, Remotive, Arbeitnow, The Muse and more. '
+        'Real-time tech job data aggregated from LinkedIn, company careers pages (Greenhouse, Lever, Ashby), RemoteOK, '
+        'WeWorkRemotely, Remotive, Arbeitnow, Himalayas, Jobicy and more. '
         'Supports full-text search, rich filtering (salary, seniority, skills, '
         'posting date, remote), ordering, per-job detail and aggregated stats.'
     ),

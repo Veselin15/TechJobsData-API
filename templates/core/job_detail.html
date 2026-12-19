@@ -92,7 +92,7 @@
 
         <div class="bg-slate-900/60 border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-sm relative overflow-hidden">
             <div class="absolute top-0 left-0 right-0 h-1
-                {% if job.source == 'LinkedIn' %}bg-blue-500{% elif job.source == 'Glassdoor' %}bg-green-500{% elif job.source == 'Remotive' %}bg-cyan-500{% elif job.source == 'Arbeitnow' %}bg-pink-500{% else %}bg-orange-500{% endif %}"></div>
+                {% if job.source == 'LinkedIn' %}bg-blue-500{% elif job.source == 'Careers page' %}bg-green-500{% elif job.source == 'Remotive' %}bg-cyan-500{% elif job.source == 'Arbeitnow' %}bg-pink-500{% else %}bg-orange-500{% endif %}"></div>
 
             <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
                 <div class="flex items-start gap-4 min-w-0">
@@ -122,7 +122,7 @@
                 </div>
                 <span class="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium border
                     {% if job.source == 'LinkedIn' %}bg-blue-500/10 text-blue-300 border-blue-500/20
-                    {% elif job.source == 'Glassdoor' %}bg-green-500/10 text-green-300 border-green-500/20
+                    {% elif job.source == 'Careers page' %}bg-green-500/10 text-green-300 border-green-500/20
                     {% elif job.source == 'Remotive' %}bg-cyan-500/10 text-cyan-300 border-cyan-500/20
                     {% elif job.source == 'Arbeitnow' %}bg-pink-500/10 text-pink-300 border-pink-500/20
                     {% elif job.source == 'Jobicy' %}bg-violet-500/10 text-violet-300 border-violet-500/20
@@ -170,6 +170,18 @@
                 <div class="stat !p-3">
                     <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Type</p>
                     <p class="text-sm text-white font-medium">{{ job.employment_type|default:"Not Specified" }}</p>
+                </div>
+                {% endif %}
+{% if job.experience_years is not None %}
+                <div class="stat !p-3">
+                    <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Experience</p>
+                    <p class="text-sm text-white font-medium">{% if job.experience_years == 0 %}None required{% else %}{{ job.experience_years }}+ year{{ job.experience_years|pluralize }}{% endif %}</p>
+                </div>
+                {% endif %}
+{% if job.visa_sponsorship %}
+                <div class="stat !p-3">
+                    <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">Visa</p>
+                    <p class="text-sm font-medium text-emerald-400">Sponsorship / relocation</p>
                 </div>
                 {% endif %}
                 <div class="stat !p-3">

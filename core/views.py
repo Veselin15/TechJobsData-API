@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from datetime import timedelta
 from urllib.parse import urlencode
@@ -262,12 +263,28 @@ SORT_OPTIONS = [
     ('newest', 'Newest first'),
     ('oldest', 'Oldest first'),
     ('salary_high', 'Highest salary'),
+    ('detailed', 'Most detailed'),
     ('company', 'Company A–Z'),
 ]
 
 # Facet fields whose filter can be lifted to count the other options
 # ("what would I get if I picked LinkedIn instead?")
-FACET_FIELDS = {'source': 'source', 'seniority': 'seniority', 'category': 'category'}
+# Filter name -> model field, for filters whose options get "(12)" counts
+FACET_FIELDS = {
+    'source': 'source', 'seniority': 'seniority', 'category': 'category',
+    'work': 'remote_type', 'type': 'employment_type', 'lang': 'language',
+}
+
+WORK_OPTIONS = ['Remote', 'Hybrid', 'On-site']
+EMPLOYMENT_OPTIONS = ['Full-time', 'Part-time', 'Contract', 'Freelance', 'Internship']
+EXPERIENCE_OPTIONS = [
+    (1, 'Up to 1 year'),
+    (2, 'Up to 2 years'),
+    (3, 'Up to 3 years'),
+    (5, 'Up to 5 years'),
+]
+LANGUAGE_NAMES = {'en': 'English', 'de': 'German', 'fr': 'French', 'nl': 'Dutch', 'es': 'Spanish',
+                  'it': 'Italian', 'pt': 'Portuguese', 'pl': 'Polish'}
 
 
 def job_list(request):
@@ -278,7 +295,25 @@ def job_list(request):
     category = request.GET.get('category', '')
     min_salary = request.GET.get('min_salary', '')
     posted_within = request.GET.get('posted_within', '')
-    remote_only = request.GET.get('remote') == '1'
+    work = request.GET.get('work', '')
+    if work not in WORK_OPTIONS:
+        # Old links and the homepage use ?remote=1
+        work = 'Remote' if request.GET.get('remote') == '1' else ''
+    remote_only = work == 'Remote'
+    employment = request.GET.get('type', '')
+    if employment not in EMPLOYMENT_OPTIONS:
+        employment = ''
+    language = request.GET.get('lang', '')
+    if language not in LANGUAGE_NAMES:
+        language = ''
+    max_experience = request.GET.get('exp', '')
+    if not max_experience.isdigit():
+        max_experience = ''
+    visa_only = request.GET.get('visa') == '1'
+    salary_only = request.GET.get('salary') == '1'
+    company = request.GET.get('company', '').strip()[:200]
+    exclude = request.GET.get('exclude', '').strip()[:200]
+    exclude_words = [w.strip() for w in re.split(r'[,\s]+', exclude) if len(w.strip()) >= 2][:8]
     # With a query, relevance is the natural default; without one, freshness
     sort_param = request.GET.get('sort', '')
     sort = sort_param or ('best' if query else 'newest')
@@ -303,9 +338,28 @@ def job_list(request):
         filter_qs['seniority'] = Q(seniority=seniority)
     if category:
         filter_qs['category'] = Q(category=category)
-    if remote_only:
+    if work == 'Remote':
         # Detected remote_type first; location text covers pre-enrichment rows
-        filter_qs['remote'] = Q(remote_type='Remote') | Q(location__icontains='remote')
+        filter_qs['work'] = Q(remote_type='Remote') | Q(location__icontains='remote')
+    elif work:
+        filter_qs['work'] = Q(remote_type=work)
+    if employment:
+        filter_qs['type'] = Q(employment_type=employment)
+    if language:
+        filter_qs['lang'] = Q(language=language)
+    if max_experience:
+        filter_qs['exp'] = Q(experience_years__lte=int(max_experience))
+    if visa_only:
+        filter_qs['visa'] = Q(visa_sponsorship=True)
+    if salary_only:
+        filter_qs['salary'] = Q(salary_min__isnull=False) | Q(salary_max__isnull=False)
+    if company:
+        filter_qs['company'] = Q(company__iexact=company)
+    if exclude_words:
+        excluded = Q()
+        for word in exclude_words:
+            excluded |= Q(title__icontains=word)
+        filter_qs['exclude'] = ~excluded
     if min_salary.isdigit():
         floor = int(min_salary)
         # Compare in USD so a €90k job clears a $75k floor correctly
@@ -328,6 +382,8 @@ def job_list(request):
                              F('salary_min').desc(nulls_last=True), '-posted_at')
     elif sort == 'company':
         jobs = jobs.order_by('company', '-posted_at')
+    elif sort == 'detailed':
+        jobs = jobs.order_by('-quality_score', '-posted_at', '-id')
     elif sort == 'best':
         if query and search_meta and search_meta.matched_with != 'none':
             jobs = jobs.order_by('-rank', '-posted_at', '-id')
@@ -389,15 +445,53 @@ def job_list(request):
     params_no_cat.pop('category', None)
     qs_no_category = params_no_cat.urlencode()
 
-    has_filters = any([source, seniority, category, min_salary, posted_within, remote_only]) \
-        or bool(sort_param)
+    advanced_filters = [language, max_experience, source, visa_only, salary_only, exclude]
+    has_filters = any([seniority, category, min_salary, posted_within, work, employment, company,
+                       *advanced_filters]) or bool(sort_param)
+
+    # Removable chips for every active filter: (label, URL without it)
+    def _without(*names):
+        rest = params.copy()
+        for name in names:
+            rest.pop(name, None)
+        encoded = rest.urlencode()
+        return reverse('job_list') + (f'?{encoded}' if encoded else '')
+
+    active_filters = []
+    if work:
+        active_filters.append((work, _without('work', 'remote')))
+    if employment:
+        active_filters.append((employment, _without('type')))
+    if seniority:
+        active_filters.append((seniority, _without('seniority')))
+    if category:
+        active_filters.append((category, _without('category')))
+    if posted_within.isdigit():
+        active_filters.append((dict(DATE_OPTIONS).get(int(posted_within), f'Last {posted_within} days'),
+                               _without('posted_within')))
+    if min_salary.isdigit():
+        active_filters.append((dict(SALARY_OPTIONS).get(int(min_salary), f'${min_salary}+'), _without('min_salary')))
+    if salary_only:
+        active_filters.append(('Salary listed', _without('salary')))
+    if visa_only:
+        active_filters.append(('Visa sponsorship', _without('visa')))
+    if language:
+        active_filters.append((f'In {LANGUAGE_NAMES[language]}', _without('lang')))
+    if max_experience:
+        active_filters.append((f'≤ {max_experience} yrs experience', _without('exp')))
+    if source:
+        active_filters.append((f'Source: {source}', _without('source')))
+    if company:
+        active_filters.append((f'Company: {company}', _without('company')))
+    if exclude_words:
+        active_filters.append((f'Excluding: {", ".join(exclude_words)}', _without('exclude')))
 
     # Search results and filter permutations are useful to visitors but are
     # thin, near-duplicate pages to a crawler (Google's spam policy calls
     # out indexable internal search). Keep them out of the index and point
     # the canonical at the clean listing (category hub pages stay indexable).
-    noindex_page = any([query, location, source, seniority, min_salary,
-                        posted_within, remote_only]) or bool(sort_param)
+    noindex_page = any([query, location, source, seniority, min_salary, posted_within,
+                        work, employment, company, *advanced_filters]) or bool(sort_param)
     canonical_path = reverse('job_list')
     if category:
         canonical_path += '?' + urlencode({'category': category})
@@ -412,6 +506,20 @@ def job_list(request):
         'min_salary': min_salary,
         'posted_within': posted_within,
         'remote_only': remote_only,
+        'work': work,
+        'employment': employment,
+        'language': language,
+        'max_experience': max_experience,
+        'visa_only': visa_only,
+        'salary_only': salary_only,
+        'company_filter': company,
+        'exclude': exclude,
+        'work_options': WORK_OPTIONS,
+        'employment_options': EMPLOYMENT_OPTIONS,
+        'experience_options': EXPERIENCE_OPTIONS,
+        'language_options': [(code, name) for code, name in LANGUAGE_NAMES.items()],
+        'advanced_open': any(advanced_filters),
+        'active_filters': active_filters,
         'sort': sort,
         'sort_param': sort_param,
         'total_count': total_count,

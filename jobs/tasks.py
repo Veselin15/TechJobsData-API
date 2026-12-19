@@ -72,7 +72,7 @@ def run_scrapers(keyword='Python', location='Europe'):
 
     # Fast API-based feeds first — they answer in seconds and refresh
     # the dataset broadly before the slower keyword-targeted scrape runs.
-    for quick_spider in ["wwr", "remotive", "remoteok", "jobicy"]:
+    for quick_spider in ["wwr", "remotive", "remoteok", "jobicy", "himalayas"]:
         try:
             logger.info("🚀 [On-Demand] Starting %s Scrape...", quick_spider)
             _run_scrapy([quick_spider], timeout=90, label=quick_spider)
@@ -86,7 +86,7 @@ def run_scrapers(keyword='Python', location='Europe'):
     try:
         logger.info("🔍 [On-Demand] Starting LinkedIn Scrape for %s...", keyword)
         _run_scrapy(
-            ["linkedin", "-a", f"keyword={keyword}", "-a", f"location={location}"],
+            ["linkedin", "-a", f"keyword={keyword}", "-a", f"location={location}", "-a", "recent=month"],
             timeout=180,
             label=f"linkedin:{keyword}",
         )
@@ -101,6 +101,13 @@ def run_scrapers(keyword='Python', location='Europe'):
         logger.error("❌ LinkedIn Scrape Failed: %s", e)
 
     return f"Scraping Finished. Sources: {', '.join(results)}"
+
+
+LINKEDIN_KEYWORDS = [
+    "Python", "JavaScript", "React", "DevOps", "Java", "Data Engineer",
+    "Machine Learning", "Golang", ".NET", "TypeScript", "Cloud Engineer",
+    "Data Scientist", "Cybersecurity", "QA Engineer", "iOS Android",
+]
 
 
 @shared_task
@@ -129,26 +136,33 @@ def run_bulk_scrape():
     run_spider("arbeitnow")
     run_spider("jobicy")
     run_spider("pyjobs")
-    run_spider("themuse", timeout=300)
-    run_spider("glassdoor", timeout=600)
+    run_spider("himalayas", timeout=600)
+    run_spider("careers", timeout=900)
 
-    tech_stack = ["Python", "JavaScript", "React", "DevOps", "Java"]
-    regions = ["Remote", "Europe", "United States"]
+    # LinkedIn: past week only, and jobs already stored are skipped before
+    # their detail page is fetched, so a wide search grid stays cheap.
+    # (keyword, location, workplace) — remote searches use LinkedIn's
+    # workplace filter, which also labels the results Remote.
+    searches = []
+    for tech in LINKEDIN_KEYWORDS:
+        searches.append((tech, "Worldwide", "Remote"))
+        searches.append((tech, "European Union", ""))
+        searches.append((tech, "United States", ""))
+    searches += [(tech, "United Kingdom", "") for tech in LINKEDIN_KEYWORDS[:5]]
+    searches += [(tech, "Germany", "") for tech in LINKEDIN_KEYWORDS[:5]]
 
-    for tech in tech_stack:
-        for region in regions:
-            task_name = f"LI:{tech}-{region}"
-            try:
-                _run_scrapy(
-                    ["linkedin", "-a", f"keyword={tech}", "-a", f"location={region}"],
-                    timeout=300,
-                    label=task_name,
-                )
-                results.append(task_name)
-            except subprocess.TimeoutExpired:
-                logger.warning("[Bulk] %s timed out", task_name)
-            except Exception as e:
-                logger.warning("[Bulk] %s failed: %s", task_name, e)
+    for tech, region, workplace in searches:
+        task_name = f"LI:{tech}-{region}{'-' + workplace if workplace else ''}"
+        args = ["linkedin", "-a", f"keyword={tech}", "-a", f"location={region}", "-a", "recent=week"]
+        if workplace:
+            args += ["-a", f"workplace={workplace}"]
+        try:
+            _run_scrapy(args, timeout=300, label=task_name)
+            results.append(task_name)
+        except subprocess.TimeoutExpired:
+            logger.warning("[Bulk] %s timed out", task_name)
+        except Exception as e:
+            logger.warning("[Bulk] %s failed: %s", task_name, e)
 
     final_report = f"Bulk Scrape Complete. Covered: {', '.join(results)}"
     logger.info(final_report)

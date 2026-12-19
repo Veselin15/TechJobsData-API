@@ -21,7 +21,8 @@ class JobSerializer(serializers.ModelSerializer):
             'remote_type', 'employment_type', 'company_logo',
             'salary_min', 'salary_max', 'currency',
             'salary_min_usd', 'salary_max_usd',
-            'quality_score', 'days_ago', 'salary_display',
+            'quality_score', 'language', 'experience_years', 'visa_sponsorship',
+            'days_ago', 'salary_display',
         ]
 
     def get_days_ago(self, obj):

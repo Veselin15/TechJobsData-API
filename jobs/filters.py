@@ -35,6 +35,9 @@ class JobFilter(django_filters.FilterSet):
     employment_type = django_filters.CharFilter(lookup_expr='iexact')
     category = django_filters.CharFilter(lookup_expr='iexact')
     min_quality = django_filters.NumberFilter(field_name='quality_score', lookup_expr='gte')
+    language = django_filters.CharFilter(lookup_expr='iexact')
+    visa_sponsorship = django_filters.BooleanFilter()
+    max_experience = django_filters.NumberFilter(field_name='experience_years', lookup_expr='lte')
 
     # USD-normalized salary filters (comparable across currencies)
     salary_min_usd = django_filters.NumberFilter(field_name='salary_min_usd', lookup_expr='gte')
@@ -50,7 +53,8 @@ class JobFilter(django_filters.FilterSet):
             'salary_min', 'salary_max', 'has_salary', 'source', 'currency',
             'posted_after', 'posted_before', 'posted_within', 'remote',
             'remote_type', 'employment_type', 'category', 'min_quality',
-            'salary_min_usd', 'salary_max_usd',
+            'salary_min_usd', 'salary_max_usd', 'language', 'visa_sponsorship',
+            'max_experience',
         ]
 
     def filter_skills(self, queryset, name, value):
