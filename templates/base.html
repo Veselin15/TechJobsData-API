@@ -170,7 +170,7 @@
 <div class="h-16"></div>
 
 <main id="main" class="relative flex-grow">
-    {% block content %}{% endblock %}
+    {% block page %}{% block content %}{% endblock %}{% endblock %}
 </main>
 
 {% block alerts_band %}{% include 'core/partials/alert_band.html' %}{% endblock %}

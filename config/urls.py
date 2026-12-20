@@ -5,7 +5,7 @@ from django.contrib.sitemaps.views import index as sitemap_index, sitemap
 from django.views.decorators.cache import cache_page
 from jobs.sitemaps import (CompanySitemap, GuideSitemap, JobSitemap, LandingSitemap,
                            SalarySitemap, StaticPagesSitemap)
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 sitemaps = {
     'static': StaticPagesSitemap,
@@ -23,6 +23,10 @@ urlpatterns = [
     path('', include('core.urls')),
 
     # 2. Authentication (Login/Logout)
+    # allauth's own sign-in/sign-up forms duplicate /login/ and /register/ (which
+    # carry the Google button), so send anyone who lands there to ours.
+    path('accounts/login/', RedirectView.as_view(pattern_name='login', query_string=True)),
+    path('accounts/signup/', RedirectView.as_view(pattern_name='register', query_string=True)),
     path('accounts/', include('allauth.urls')),
 
     # 3. The Jobs API

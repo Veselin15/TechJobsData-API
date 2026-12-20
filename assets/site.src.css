@@ -166,6 +166,23 @@
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes gradient-x { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 
+/* ---------- django-allauth pages (allauth/layouts/base.html) ----------
+   allauth renders bare h1/p/label/input/button elements; style them here. */
+.auth-flow h1 { @apply font-display text-2xl font-bold tracking-tight text-white; }
+.auth-flow h2 { @apply mt-6 font-display text-lg font-bold text-white; }
+.auth-flow > p, .auth-flow form > p:not(:has(input)) { @apply mt-3 text-sm leading-6 text-slate-400; }
+.auth-flow a:not(.btn-primary):not(.btn-ghost) { @apply font-semibold text-indigo-300 hover:text-indigo-200; }
+.auth-flow form { @apply mt-6 space-y-4; }
+.auth-flow form p:has(input) { @apply space-y-1.5; }
+.auth-flow label { @apply block text-sm font-medium text-slate-300; }
+.auth-flow input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { @apply field; }
+.auth-flow input[type=checkbox] { @apply mr-2 h-4 w-4 rounded border-white/20 bg-white/5 text-indigo-500; }
+.auth-flow button, .auth-flow form a[href].button { @apply btn-primary w-full; }
+.auth-flow ul { @apply mt-4 space-y-2; }
+.auth-flow ul.errorlist { @apply mt-1 space-y-0 text-sm; color: #fca5a5; }
+.auth-flow hr { @apply my-6 border-white/10; }
+html.light .auth-flow .text-red-300, html.light .text-red-300 { color: #b91c1c; }
+
 /* ---------- Motion ---------- */
 [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
 [data-reveal].is-visible { opacity: 1; transform: none; }

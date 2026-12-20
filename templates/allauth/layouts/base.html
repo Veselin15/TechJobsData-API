@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  django-allauth's own pages (Google sign-up step, login errors, cancelled
+  logins, email confirmation) render through this layout, so they share the
+  site chrome instead of allauth's unstyled default.
+{% endcomment %}
+{% block title %}{% block head_title %}{% endblock head_title %} | TechJobsData{% endblock %}
+{% block page %}
+<div class="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-16">
+    <a href="{% url 'index' %}" class="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.04]">
+        <img src="{% static 'img/logo.png' %}" alt="TechJobsData" class="h-8 w-8">
+    </a>
+    <div class="auth-flow card mt-6 p-6 sm:p-8">
+        {% block content %}{% endblock content %}
+    </div>
+    <p class="mt-6 text-center text-sm text-slate-500">
+        <a href="{% url 'login' %}" class="font-semibold text-indigo-300 hover:text-indigo-200">Log in</a>
+        <span class="mx-2" aria-hidden="true">·</span>
+        <a href="{% url 'register' %}" class="font-semibold text-indigo-300 hover:text-indigo-200">Create account</a>
+        <span class="mx-2" aria-hidden="true">·</span>
+        <a href="{% url 'contact' %}" class="hover:text-slate-300">Help</a>
+    </p>
+</div>
+{% endblock page %}
+{% block alerts_band %}{% endblock %}

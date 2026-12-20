@@ -7,6 +7,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib.auth import login
+from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.http import Http404, HttpResponse
@@ -673,15 +674,43 @@ def dashboard(request):
         new_api_key = key_string
 
     # 5. Get Saved Jobs
-    saved_jobs = SavedJob.objects.filter(user=request.user).select_related('job').order_by('-created_at')
+    saved_jobs = list(
+        SavedJob.objects.filter(user=request.user).select_related('job').order_by('-created_at')
+    )
+
+    # Skills that recur across what they saved: one-click searches for more of the same.
+    skill_counts = Counter(
+        s for saved in saved_jobs for s in (saved.job.skills or []) if isinstance(s, str)
+    )
+    top_skills = [s for s, _ in skill_counts.most_common(8)]
+
+    # Email alerts are keyed by address, not by account.
+    alerts = []
+    if request.user.email:
+        alerts = [
+            (a, _alerts.alert_label(a))
+            for a in JobAlert.objects.filter(
+                email__iexact=request.user.email, confirmed=True, is_active=True
+            ).order_by('-created_at')[:6]
+        ]
+
+    plan = {
+        'business': {'name': 'Business', 'limit': '10,000', 'blurb': '10,000 requests a day with priority support.'},
+        'pro': {'name': 'Indie Hacker', 'limit': '1,000', 'blurb': 'Your own API key, 1,000 requests a day and a commercial licence.'},
+    }.get(plan_type, {'name': 'Hobbyist', 'limit': '20', 'blurb': '20 API requests a day without a key. Upgrade for your own key and higher limits.'})
 
     context = {
         'api_key': api_key,
         'has_key': api_key is not None,
         'key_prefix': api_key.prefix if api_key else None,
         'is_premium': is_premium,
+        'plan_type': plan_type,
+        'plan': plan,
         'saved_jobs': saved_jobs,
+        'top_skills': top_skills,
+        'alerts': alerts,
         'new_api_key': new_api_key,
+        'site_url': settings.SITE_URL,
     }
     return render(request, 'core/dashboard.html', context)
 
