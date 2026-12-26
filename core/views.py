@@ -607,7 +607,13 @@ def job_suggest(request):
 
 def job_detail(request, pk):
     """SEO landing page for a single job."""
-    job = get_object_or_404(Job, pk=pk)
+    job = Job.objects.filter(pk=pk).first()
+    if job is None:
+        # Jobs are deleted 30 days after posting. 410 Gone (not 404) tells
+        # Google the page is permanently gone, so it drops the URL faster
+        # and stops spending crawl budget re-checking it. The 404 template
+        # already renders a "this job is no longer available" page for /job/.
+        return render(request, '404.html', status=410)
 
     # Similar jobs: same category first (freshest, highest-quality), padded
     # with same-source jobs if the category is thin. Cheap and effective.

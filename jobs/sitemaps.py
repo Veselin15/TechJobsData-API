@@ -5,6 +5,8 @@ from core.guides import GUIDES
 from core import companies, landing, salaries
 from .models import Job
 
+SITEMAP_MIN_QUALITY = 70
+
 
 class StaticPagesSitemap(Sitemap):
     changefreq = "weekly"
@@ -49,7 +51,11 @@ class JobSitemap(Sitemap):
         return (
             Job.objects.exclude(description__isnull=True)
             .exclude(description='')
-            .filter(quality_score__gte=35)
+            # Listings expire after 30 days, so tens of thousands of short-lived
+            # job URLs crowded out the evergreen landing / salary / company
+            # pages (Search Console: 30K "discovered, not indexed"). Only the
+            # strongest listings go in; the rest stay reachable by links.
+            .filter(quality_score__gte=SITEMAP_MIN_QUALITY)
             .order_by('-posted_at')
             .only('id', 'posted_at')  # never load descriptions just to list URLs
         )

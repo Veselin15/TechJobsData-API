@@ -85,6 +85,7 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'core.middleware.CanonicalHostMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -93,6 +94,15 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+]
+
+# One host for search engines: the sitemap already uses www, so the bare
+# domain 301s there. Set CANONICAL_HOST to '' to switch the redirect off.
+CANONICAL_HOST = os.environ.get('CANONICAL_HOST', 'www.techjobsdata.com').strip()
+CANONICAL_REDIRECT_HOSTS = [
+    h.strip().lower() for h in
+    os.environ.get('CANONICAL_REDIRECT_HOSTS', 'techjobsdata.com').split(',')
+    if h.strip()
 ]
 
 ROOT_URLCONF = 'config.urls'
