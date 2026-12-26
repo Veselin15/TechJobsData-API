@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.contrib import admin
+from django.http import HttpResponse
 from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.contrib.sitemaps.views import index as sitemap_index, sitemap
@@ -49,5 +51,10 @@ urlpatterns = [
          name='sitemap_section'),
     path('robots.txt', TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
     path('ads.txt', TemplateView.as_view(template_name="ads.txt", content_type="text/plain")),
+    # Plain-language map of the site for AI assistants and LLM crawlers
+    path('llms.txt', TemplateView.as_view(template_name="llms.txt", content_type="text/plain; charset=utf-8")),
+    # IndexNow ownership proof: the file must contain exactly the key
+    path(f'{settings.INDEXNOW_KEY}.txt',
+         lambda request: HttpResponse(settings.INDEXNOW_KEY, content_type='text/plain')),
 
 ]

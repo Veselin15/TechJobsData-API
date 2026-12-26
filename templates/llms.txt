@@ -1,0 +1,33 @@
+# TechJobsData
+
+> TechJobsData is a tech job board and REST API. It collects software engineering, data, DevOps and other tech job listings from public job boards every day, cleans and structures them (skills, seniority, salary in USD, remote type, visa sponsorship), and publishes them as searchable pages and as JSON through an API. Listings older than 30 days are removed.
+
+## Find jobs
+
+- [Latest tech jobs](https://www.techjobsdata.com/jobs/): full-text search with filters for skill, location, remote, seniority, salary and visa sponsorship
+- [Browse by skill and city](https://www.techjobsdata.com/jobs/browse/): one page per skill (e.g. Python, React, AWS), per city (e.g. London, Berlin) and per combination
+- [Remote tech jobs](https://www.techjobsdata.com/jobs/remote/)
+- [Companies hiring](https://www.techjobsdata.com/companies/): every company with open listings and its current roles
+
+## Market data
+
+- [Salary explorer](https://www.techjobsdata.com/salaries/): salary ranges by skill and city, computed from listings that publish pay
+- [Tech job market insights](https://www.techjobsdata.com/insights/): in-demand skills, remote share and hiring trends
+
+## Guides
+
+- [How to Read a Tech Job Listing Like an Engineer](https://www.techjobsdata.com/guides/how-to-read-a-tech-job-listing/)
+- [Remote, Hybrid or On-site: What the Listings Actually Say](https://www.techjobsdata.com/guides/remote-hybrid-onsite-what-listings-say/)
+- [Using Job Demand Data to Plan Your Skills](https://www.techjobsdata.com/guides/use-demand-data-to-plan-your-learning/)
+- [How We Clean and Structure Job Listings](https://www.techjobsdata.com/guides/how-we-clean-thirteen-thousand-job-listings/)
+- [Negotiating Your Salary With Market Data](https://www.techjobsdata.com/guides/salary-negotiation-with-market-data/)
+
+## For developers
+
+- [API guide](https://www.techjobsdata.com/developers/): endpoints, query parameters and examples for the jobs API
+- [Pricing](https://www.techjobsdata.com/pricing/): free tier and paid plans for higher API limits
+
+## Optional
+
+- [About](https://www.techjobsdata.com/about/)
+- [Contact](https://www.techjobsdata.com/contact/)

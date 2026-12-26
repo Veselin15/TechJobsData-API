@@ -174,9 +174,31 @@ def cleanup_old_jobs():
     """
     Janitor Task: Deletes jobs posted more than 30 days ago.
     """
-    cutoff_date = timezone.now().date() - timedelta(days=30)
-    deleted_count, _ = Job.objects.filter(posted_at__lt=cutoff_date).delete()
+    from django.urls import reverse
+    from . import indexnow
 
-    msg = f"🧹 Janitor: Deleted {deleted_count} jobs older than {cutoff_date}"
+    cutoff_date = timezone.now().date() - timedelta(days=30)
+    old = Job.objects.filter(posted_at__lt=cutoff_date)
+    gone_urls = [indexnow._base() + reverse('job_detail', args=[pk])
+                 for pk in old.values_list('pk', flat=True)]
+    deleted_count, _ = old.delete()
+    # Tell Bing the pages are gone (they now answer 410) so it drops them.
+    pinged = indexnow.submit(gone_urls)
+
+    msg = (f"🧹 Janitor: Deleted {deleted_count} jobs older than {cutoff_date}; "
+           f"IndexNow notified of {pinged} removed URLs")
+    logger.info(msg)
+    return msg
+
+
+@shared_task
+def submit_indexnow():
+    """Daily IndexNow ping: new jobs from the last 24h plus the evergreen
+    landing / salary / company / guide pages, which change with every scrape."""
+    from . import indexnow
+
+    urls = indexnow.collect_urls()
+    sent = indexnow.submit(urls)
+    msg = f"IndexNow: submitted {sent} of {len(urls)} URLs"
     logger.info(msg)
     return msg

@@ -105,6 +105,9 @@ CANONICAL_REDIRECT_HOSTS = [
     if h.strip()
 ]
 
+# IndexNow key (public by design: it is served at /<key>.txt).
+INDEXNOW_KEY = os.environ.get('INDEXNOW_KEY', 'dea3abefe29d6234a346862aec38faf7').strip()
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
@@ -265,6 +268,12 @@ CELERY_BEAT_SCHEDULE = {
     'warm-caches': {
         'task': 'core.tasks.warm_caches',
         'schedule': crontab(hour='9,15,19,23', minute=30),
+    },
+
+    # Push new jobs and refreshed landing pages to Bing / IndexNow engines
+    'submit-indexnow': {
+        'task': 'jobs.tasks.submit_indexnow',
+        'schedule': crontab(hour=20, minute=0),
     },
 
     # Keep the janitor

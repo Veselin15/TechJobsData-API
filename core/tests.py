@@ -49,3 +49,51 @@ class JobSitemapTests(TestCase):
         ids = {j.pk for j in JobSitemap().items()}
         self.assertIn(strong.pk, ids)
         self.assertNotIn(weak.pk, ids)
+
+
+class IndexNowTests(TestCase):
+    def test_key_file_and_llms_txt_are_served(self):
+        from django.conf import settings
+        r = self.client.get(f'/{settings.INDEXNOW_KEY}.txt')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.content.decode(), settings.INDEXNOW_KEY)
+        r = self.client.get('/llms.txt')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, '# TechJobsData')
+
+    def test_collect_urls_only_sends_new_jobs(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from jobs import indexnow
+        new = Job.objects.create(title='New', company='Co', url='https://example.test/n',
+                                 source='Test', description='d', quality_score=90)
+        old = Job.objects.create(title='Old', company='Co', url='https://example.test/o',
+                                 source='Test', description='d', quality_score=90)
+        Job.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=3))
+        urls = indexnow.collect_urls()
+        self.assertIn(f'https://www.techjobsdata.com/job/{new.pk}/', urls)
+        self.assertNotIn(f'https://www.techjobsdata.com/job/{old.pk}/', urls)
+        self.assertIn('https://www.techjobsdata.com/salaries/', urls)
+
+    def test_submit_batches_and_survives_errors(self):
+        from unittest import mock
+        import requests
+        from jobs import indexnow
+        ok = mock.Mock(status_code=202)
+        with mock.patch.object(indexnow.requests, 'post', return_value=ok) as post:
+            self.assertEqual(indexnow.submit([f'https://x/{i}' for i in range(10_001)]), 10_001)
+            self.assertEqual(post.call_count, 2)
+            self.assertEqual(post.call_args.kwargs['json']['host'], 'www.techjobsdata.com')
+        with mock.patch.object(indexnow.requests, 'post', side_effect=requests.ConnectionError):
+            self.assertEqual(indexnow.submit(['https://x/1']), 0)
+
+    def test_cleanup_reports_removed_urls(self):
+        from datetime import date, timedelta
+        from unittest import mock
+        from jobs import tasks
+        job = Job.objects.create(title='Old', company='Co', url='https://example.test/x',
+                                 source='Test', posted_at=date.today() - timedelta(days=40))
+        with mock.patch('jobs.indexnow.submit', return_value=1) as submit:
+            tasks.cleanup_old_jobs()
+        submit.assert_called_once_with([f'https://www.techjobsdata.com/job/{job.pk}/'])
+        self.assertFalse(Job.objects.filter(pk=job.pk).exists())
